@@ -314,11 +314,12 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCategoriesList(subs.length > 0 ? buildCategoryTree(cloudCategories, subs) : cloudCategories);
       }
       // Interruttore generale delle offerte a tempo (uguale per tutti i clienti)
-      const [flashFlag, promoLabel, promoValue, promoAuto] = await Promise.all([
+      const [flashFlag, promoLabel, promoValue, promoAuto, skinAttiva] = await Promise.all([
         fetchSupabasePublicSetting('flashOffersEnabled'),
         fetchSupabasePublicSetting('promoBadgeLabel'),
         fetchSupabasePublicSetting('promoBadgeValue'),
         fetchSupabasePublicSetting('promoBadgeAuto'),
+        fetchSupabasePublicSetting('skinAttiva'),
       ]);
       setSystemSettings((prev) => ({
         ...prev,
@@ -326,7 +327,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...(promoLabel !== null && promoLabel !== 'undefined' ? { promoBadgeLabel: promoLabel } : {}),
         ...(promoValue !== null && promoValue !== 'undefined' ? { promoBadgeValue: promoValue } : {}),
         ...(promoAuto !== null && promoAuto !== 'undefined' ? { promoBadgeAuto: promoAuto === 'true' } : {}),
+        ...(skinAttiva !== null && skinAttiva !== 'undefined' ? { skinAttiva } : {}),
       }));
+      // ricordo se la skin stagionale è accesa: la schermata di avvio (index.html) la usa alla prossima apertura
+      try { localStorage.setItem('aurora-skin', skinAttiva && skinAttiva !== 'undefined' ? skinAttiva.trim() : ''); } catch { /* storage non disponibile */ }
       if (cloudProducts && cloudProducts.length > 0) {
         setProductsList(subs.length > 0 ? enrichProductsWithSubcategoryTree(cloudProducts, subs) : cloudProducts);
       }

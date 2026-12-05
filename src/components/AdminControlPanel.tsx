@@ -29,6 +29,7 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
+import { SkinPanel } from '../skin/SkinPanel';
 import { ProductEditModal } from './ProductEditModal';
 import { OrderEditModal } from './OrderEditModal';
 import { ProductImageUploader } from './ProductImageUploader';
@@ -95,7 +96,7 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
   } = useAdmin();
 
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'categories' | 'subcategories' | 'images' | 'removebg' | 'requests' | 'packaging' | 'flash' | 'flyer' | 'backup' | 'supplierphotos' | 'settings' | 'chat' | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore'>(chatRequest ? 'chat' : nuova ? 'overview' : 'products');
+  const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'categories' | 'subcategories' | 'images' | 'removebg' | 'requests' | 'packaging' | 'flash' | 'flyer' | 'backup' | 'supplierphotos' | 'settings' | 'chat' | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore' | 'skin'>(chatRequest ? 'chat' : nuova ? 'overview' : 'products');
   const [chatUnread, setChatUnreadLocal] = useState(0);
   const setChatUnread = React.useCallback((n: number) => { setChatUnreadLocal(n); onChatUnreadChange?.(n); }, [onChatUnreadChange]);
   React.useEffect(() => { if (chatRequest) setActiveTab('chat'); }, [chatRequest]);
@@ -275,6 +276,7 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
       title: 'Impostazioni',
       items: [
         { id: 'settings', label: 'Parametri', icon: SlidersHorizontal, desc: 'Dati aziendali, soglie commerciali e impostazioni generali.' },
+        { id: 'skin', label: 'Skin stagionali', icon: Palette, badge: systemSettings.skinAttiva ? 'attiva' : undefined, desc: 'Attiva o spegni le grafiche temporanee, come quella di Natale.' },
         {
           id: 'backup',
           label: 'Backup e ripristino',
@@ -618,6 +620,7 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
         {activeTab === 'packaging' && <CustomizationPricingPanel />}
         {activeTab === 'flash' && <FlashOffersPanel />}
         {activeTab === 'flyer' && <FlyerAdminPanel />}
+        {activeTab === 'skin' && <SkinPanel />}
         {activeTab === 'backup' && <BackupPanel />}
         {activeTab === 'supplierphotos' && <SupplierPhotosPanel />}
 

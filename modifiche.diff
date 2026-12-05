@@ -1,0 +1,156 @@
+diff --git a/index.html b/index.html
+index 45eb617..d52903e 100644
+--- a/index.html
++++ b/index.html
+@@ -38,12 +38,23 @@
+     <script>
+       (function () {
+         var el = document.getElementById('n-intro');
++        // Skin stagionale: niente logo azzurro, resta solo la schermata della skin.
++        // Chiave assente (prima visita) = non si sa ancora se la skin è accesa: sfondo senza logo.
++        try {
++          var sk = localStorage.getItem('aurora-skin');
++          var keep = false;
++          if (el && sk !== '') {
++            if (sk && sessionStorage.getItem('xm-splash') === '1') { el.parentNode.removeChild(el); el = null; }
++            else { keep = !!sk; el.style.background = 'radial-gradient(ellipse at 50% 30%,#123a6e 0,#081a33 45%,#030b18 85%)'; el.innerHTML = ''; }
++          }
++        } catch (e) {}
++        // con la skin accesa la schermata resta finché non parte lo splash della skin (che la toglie)
+         var hide = function () {
+           if (!el || el.classList.contains('done')) return;
+           el.classList.add('done');
+           setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 700);
+         };
+-        window.addEventListener('load', function () { setTimeout(hide, 650); });
++        window.addEventListener('load', function () { if (!keep) setTimeout(hide, 650); });
+         setTimeout(hide, 4000);
+       })();
+     </script>
+diff --git a/src/App.tsx b/src/App.tsx
+index 257dc82..06cf4fc 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -33,6 +33,7 @@ import { NuovaProductSheet } from './nuova/NuovaProductSheet';
+ import { Ic } from './nuova/Icona';
+ import { NuovaChat } from './nuova/NuovaChat';
+ import { NuovaConsegne, NuovaLegale, NuovaInstalla, NuovaConsenso } from './nuova/NuovaPagine';
++import { SkinLoader } from './skin/SkinLoader';
+ // Il pannello admin (e le sue schermate) pesa parecchio (grafici, editor
+ // immagini, gestione ordini/sottocategorie): lo carichiamo solo quando serve
+ // davvero, così i clienti normali non lo scaricano mai. Il sito resta uguale,
+@@ -978,6 +979,7 @@ export default function App() {
+ 
+   return (
+     <>
++      <SkinLoader />
+       {layout}
+       <div className="text-white font-sans">{overlays}</div>
+     </>
+diff --git a/src/components/AdminControlPanel.tsx b/src/components/AdminControlPanel.tsx
+index 08c4e34..cddf94c 100644
+--- a/src/components/AdminControlPanel.tsx
++++ b/src/components/AdminControlPanel.tsx
+@@ -29,6 +29,7 @@ import {
+   LayoutDashboard,
+ } from 'lucide-react';
+ import { useAdmin } from '../context/AdminContext';
++import { SkinPanel } from '../skin/SkinPanel';
+ import { ProductEditModal } from './ProductEditModal';
+ import { OrderEditModal } from './OrderEditModal';
+ import { ProductImageUploader } from './ProductImageUploader';
+@@ -95,7 +96,7 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
+   } = useAdmin();
+ 
+   const [isRefreshing, setIsRefreshing] = useState(false);
+-  const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'categories' | 'subcategories' | 'images' | 'removebg' | 'requests' | 'packaging' | 'flash' | 'flyer' | 'backup' | 'supplierphotos' | 'settings' | 'chat' | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore'>(chatRequest ? 'chat' : nuova ? 'overview' : 'products');
++  const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'categories' | 'subcategories' | 'images' | 'removebg' | 'requests' | 'packaging' | 'flash' | 'flyer' | 'backup' | 'supplierphotos' | 'settings' | 'chat' | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore' | 'skin'>(chatRequest ? 'chat' : nuova ? 'overview' : 'products');
+   const [chatUnread, setChatUnreadLocal] = useState(0);
+   const setChatUnread = React.useCallback((n: number) => { setChatUnreadLocal(n); onChatUnreadChange?.(n); }, [onChatUnreadChange]);
+   React.useEffect(() => { if (chatRequest) setActiveTab('chat'); }, [chatRequest]);
+@@ -275,6 +276,7 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
+       title: 'Impostazioni',
+       items: [
+         { id: 'settings', label: 'Parametri', icon: SlidersHorizontal, desc: 'Dati aziendali, soglie commerciali e impostazioni generali.' },
++        { id: 'skin', label: 'Skin stagionali', icon: Palette, badge: systemSettings.skinAttiva ? 'attiva' : undefined, desc: 'Attiva o spegni le grafiche temporanee, come quella di Natale.' },
+         {
+           id: 'backup',
+           label: 'Backup e ripristino',
+@@ -618,6 +620,7 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
+         {activeTab === 'packaging' && <CustomizationPricingPanel />}
+         {activeTab === 'flash' && <FlashOffersPanel />}
+         {activeTab === 'flyer' && <FlyerAdminPanel />}
++        {activeTab === 'skin' && <SkinPanel />}
+         {activeTab === 'backup' && <BackupPanel />}
+         {activeTab === 'supplierphotos' && <SupplierPhotosPanel />}
+ 
+diff --git a/src/context/AdminContext.tsx b/src/context/AdminContext.tsx
+index 7dc8bee..c9407aa 100644
+--- a/src/context/AdminContext.tsx
++++ b/src/context/AdminContext.tsx
+@@ -314,11 +314,12 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+         setCategoriesList(subs.length > 0 ? buildCategoryTree(cloudCategories, subs) : cloudCategories);
+       }
+       // Interruttore generale delle offerte a tempo (uguale per tutti i clienti)
+-      const [flashFlag, promoLabel, promoValue, promoAuto] = await Promise.all([
++      const [flashFlag, promoLabel, promoValue, promoAuto, skinAttiva] = await Promise.all([
+         fetchSupabasePublicSetting('flashOffersEnabled'),
+         fetchSupabasePublicSetting('promoBadgeLabel'),
+         fetchSupabasePublicSetting('promoBadgeValue'),
+         fetchSupabasePublicSetting('promoBadgeAuto'),
++        fetchSupabasePublicSetting('skinAttiva'),
+       ]);
+       setSystemSettings((prev) => ({
+         ...prev,
+@@ -326,7 +327,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+         ...(promoLabel !== null && promoLabel !== 'undefined' ? { promoBadgeLabel: promoLabel } : {}),
+         ...(promoValue !== null && promoValue !== 'undefined' ? { promoBadgeValue: promoValue } : {}),
+         ...(promoAuto !== null && promoAuto !== 'undefined' ? { promoBadgeAuto: promoAuto === 'true' } : {}),
++        ...(skinAttiva !== null && skinAttiva !== 'undefined' ? { skinAttiva } : {}),
+       }));
++      // ricordo se la skin stagionale è accesa: la schermata di avvio (index.html) la usa alla prossima apertura
++      try { localStorage.setItem('aurora-skin', skinAttiva && skinAttiva !== 'undefined' ? skinAttiva.trim() : ''); } catch { /* storage non disponibile */ }
+       if (cloudProducts && cloudProducts.length > 0) {
+         setProductsList(subs.length > 0 ? enrichProductsWithSubcategoryTree(cloudProducts, subs) : cloudProducts);
+       }
+diff --git a/src/nuova/admin/NuovaAdmin.tsx b/src/nuova/admin/NuovaAdmin.tsx
+index 27fca1c..5e603f1 100644
+--- a/src/nuova/admin/NuovaAdmin.tsx
++++ b/src/nuova/admin/NuovaAdmin.tsx
+@@ -29,7 +29,7 @@ import './admin-chiaro.css';
+ export type AdmTab =
+   | 'overview' | 'products' | 'orders' | 'categories' | 'subcategories' | 'images' | 'removebg' | 'requests'
+   | 'packaging' | 'flash' | 'flyer' | 'backup' | 'supplierphotos' | 'settings' | 'chat'
+-  | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore';
++  | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore' | 'skin';
+ 
+ type Go = (id: AdmTab | 'more') => void;
+ 
+@@ -93,7 +93,7 @@ export interface NuovaAdminProps {
+ }
+ 
+ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
+-  const { currentUser, productsList, categoriesList, subcategoriesList, ordersList, logout } = useAdmin();
++  const { currentUser, productsList, categoriesList, subcategoriesList, ordersList, logout, systemSettings } = useAdmin();
+   const [more, setMore] = useState(false);
+   const [side, setSide] = useState(false);
+   const [toastMsg, setToastMsg] = useState<string | null>(null);
+@@ -160,6 +160,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
+     ]],
+     ['Impostazioni', [
+       { id: 'settings', icon: 'sliders', label: 'Parametri', desc: 'Dati aziendali, soglie commerciali e impostazioni generali.' },
++      { id: 'skin', icon: 'palette', label: 'Skin stagionali', badge: systemSettings.skinAttiva ? 'attiva' : undefined, desc: 'Attiva o spegni le grafiche temporanee, come quella di Natale.' },
+       { id: 'backup', icon: 'db', label: 'Backup e ripristino', badge: p.backupDue ? 'da fare' : undefined, hot: p.backupDue, desc: 'Salva una copia di sicurezza di dati e immagini.' },
+     ]],
+   ];
+diff --git a/src/types.ts b/src/types.ts
+index a2365d5..0e77ff7 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -250,4 +250,6 @@ export interface SystemSettings {
+   promoBadgeLabel?: string;   // es. 'FINO AL'
+   promoBadgeValue?: string;   // es. '-30%'
+   promoBadgeAuto?: boolean;   // calcola lo sconto massimo dalle offerte a tempo in corso
++  // Skin stagionale attiva ('' = grafica originale). Vedi src/skin/
++  skinAttiva?: string;
+ }

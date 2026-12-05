@@ -33,6 +33,7 @@ import { NuovaProductSheet } from './nuova/NuovaProductSheet';
 import { Ic } from './nuova/Icona';
 import { NuovaChat } from './nuova/NuovaChat';
 import { NuovaConsegne, NuovaLegale, NuovaInstalla, NuovaConsenso } from './nuova/NuovaPagine';
+import { SkinLoader } from './skin/SkinLoader';
 // Il pannello admin (e le sue schermate) pesa parecchio (grafici, editor
 // immagini, gestione ordini/sottocategorie): lo carichiamo solo quando serve
 // davvero, così i clienti normali non lo scaricano mai. Il sito resta uguale,
@@ -978,6 +979,7 @@ export default function App() {
 
   return (
     <>
+      <SkinLoader />
       {layout}
       <div className="text-white font-sans">{overlays}</div>
     </>

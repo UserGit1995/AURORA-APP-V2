@@ -29,7 +29,7 @@ import './admin-chiaro.css';
 export type AdmTab =
   | 'overview' | 'products' | 'orders' | 'categories' | 'subcategories' | 'images' | 'removebg' | 'requests'
   | 'packaging' | 'flash' | 'flyer' | 'backup' | 'supplierphotos' | 'settings' | 'chat'
-  | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore';
+  | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore' | 'skin';
 
 type Go = (id: AdmTab | 'more') => void;
 
@@ -93,7 +93,7 @@ export interface NuovaAdminProps {
 }
 
 export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
-  const { currentUser, productsList, categoriesList, subcategoriesList, ordersList, logout } = useAdmin();
+  const { currentUser, productsList, categoriesList, subcategoriesList, ordersList, logout, systemSettings } = useAdmin();
   const [more, setMore] = useState(false);
   const [side, setSide] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -160,6 +160,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
     ]],
     ['Impostazioni', [
       { id: 'settings', icon: 'sliders', label: 'Parametri', desc: 'Dati aziendali, soglie commerciali e impostazioni generali.' },
+      { id: 'skin', icon: 'palette', label: 'Skin stagionali', badge: systemSettings.skinAttiva ? 'attiva' : undefined, desc: 'Attiva o spegni le grafiche temporanee, come quella di Natale.' },
       { id: 'backup', icon: 'db', label: 'Backup e ripristino', badge: p.backupDue ? 'da fare' : undefined, hot: p.backupDue, desc: 'Salva una copia di sicurezza di dati e immagini.' },
     ]],
   ];

@@ -38,12 +38,23 @@
     <script>
       (function () {
         var el = document.getElementById('n-intro');
+        // Skin stagionale: niente logo azzurro, resta solo la schermata della skin.
+        // Chiave assente (prima visita) = non si sa ancora se la skin è accesa: sfondo senza logo.
+        try {
+          var sk = localStorage.getItem('aurora-skin');
+          var keep = false;
+          if (el && sk !== '') {
+            if (sk && sessionStorage.getItem('xm-splash') === '1') { el.parentNode.removeChild(el); el = null; }
+            else { keep = !!sk; el.style.background = 'radial-gradient(ellipse at 50% 30%,#123a6e 0,#081a33 45%,#030b18 85%)'; el.innerHTML = ''; }
+          }
+        } catch (e) {}
+        // con la skin accesa la schermata resta finché non parte lo splash della skin (che la toglie)
         var hide = function () {
           if (!el || el.classList.contains('done')) return;
           el.classList.add('done');
           setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 700);
         };
-        window.addEventListener('load', function () { setTimeout(hide, 650); });
+        window.addEventListener('load', function () { if (!keep) setTimeout(hide, 650); });
         setTimeout(hide, 4000);
       })();
     </script>

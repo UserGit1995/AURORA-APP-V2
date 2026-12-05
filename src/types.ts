@@ -250,4 +250,6 @@ export interface SystemSettings {
   promoBadgeLabel?: string;   // es. 'FINO AL'
   promoBadgeValue?: string;   // es. '-30%'
   promoBadgeAuto?: boolean;   // calcola lo sconto massimo dalle offerte a tempo in corso
+  // Skin stagionale attiva ('' = grafica originale). Vedi src/skin/
+  skinAttiva?: string;
 }
