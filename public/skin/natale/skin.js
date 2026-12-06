@@ -135,6 +135,8 @@ return [[d,d==1?'giorno':'giorni'],[h,'ore'],[m,'minuti'],[s,'secondi']].map(fun
 function tie(box,rb,svg){if(!box.isConnected)return;rb.style.left='';rb.style.right='';var bw=svg.getBoundingClientRect().width;if(!bw){requestAnimationFrame(function(){tie(box,rb,svg)});return}
  var W=box.clientWidth,rw=rb.offsetWidth,c=rb.offsetLeft+rw/2,mx=W-bw/2-6,mn=bw/2+6;if(c>mx||c<mn){c=Math.max(mn,Math.min(mx,c));rb.style.right='auto';rb.style.left=(c-rw/2)+'px'}
  svg.style.left=(c-bw/2)+'px';if(box.classList.contains('n-hero'))placeVan()}
+/* barra in basso: segna il pulsante che sta sotto l'indicatore rosso */
+function tabSync(tb){var ind=tb.querySelector('.ind');if(!ind)return;var go=function(){var r=ind.getBoundingClientRect(),cx=r.left+r.width/2;tb.querySelectorAll('button').forEach(function(b,i){b.classList.add('xm-t'+(i%3));var q=b.getBoundingClientRect();b.classList.toggle('xm-on',ind.style.opacity!=='0'&&cx>q.left&&cx<q.right)})};go();if(!tb.__xmS){tb.__xmS=1;ind.addEventListener('transitionend',go);tb.addEventListener('click',function(){setTimeout(go,60);setTimeout(go,600)});addEventListener('resize',go)}}
 /* posiziona il Doblò accanto al pulsante "Come funziona", fino al nastro */
 function placeVan(){var im=document.querySelector('.xm-doblo');if(!im)return;var sl=im.parentElement,cta=sl.querySelector('.cta'),hero=sl.closest('.n-hero'),rb=hero&&hero.querySelector('.xm-ribbon');if(!cta)return;
  var W=sl.clientWidth,H=sl.clientHeight,cr=cta.offsetLeft+cta.offsetWidth,rl=rb?rb.offsetLeft:W-40,cb=H-(cta.offsetTop+cta.offsetHeight),L,w;
@@ -168,6 +170,16 @@ function decorate(){
  var dr=document.querySelector('.n-drawer');if(dr&&!dr.querySelector('.xm-dgar')){dr.insertAdjacentHTML('afterbegin','<div class="xm-dgar">'+garland(420)+'</div><div class="xm-dballs">'+glass('#f0d58a','#8a6420',18,1)+glass('#e2505d','#6e0f18',34,0)+glass('#3d9463','#103522',10,1)+'</div>');dr.insertAdjacentHTML('beforeend','<div class="xm-dland">'+land(420)+'</div>');var dh=dr.querySelector('.n-dh');if(dh)dh.insertAdjacentHTML('beforeend','<span class="xm-dtit">Buone Feste</span>')}
  decoIcon(document.querySelector('.n-ibtn[aria-label="Notifiche"]'),false);decoIcon(document.querySelector('.n-cartbtn-m'),true);
  document.querySelectorAll('.n-tab button,.n-tab a').forEach(function(b){if(/Carrello/.test(b.textContent))decoIcon(b,true)});
+ document.querySelectorAll('h3').forEach(function(h){if(h.textContent.trim()==='Notifiche Aurora B2B'){var hd=h.parentElement&&h.parentElement.parentElement,pn=hd&&hd.parentElement;if(pn&&!pn.classList.contains('xm-ntf')){pn.classList.add('xm-ntf');hd.classList.add('xm-ntfh')}}});
+ var tb0=document.querySelector('.n-tab');if(tb0)tabSync(tb0);
+ var tb=document.querySelector('.n-tab');if(tb&&!tb.querySelector('.xm-tgar')){var cols=['#ffd36b','#e2505d','#7fd3ff','#8fe3a8'],L='';for(var k=0;k<22;k++){var x=2+k*(96/21);L+='<i style="left:'+x+'%;top:'+(5+Math.sin(k*1.3)*2.5)+'px;--c:'+cols[k%4]+';animation-delay:'+(-(k%5)*0.6)+'s"></i>'}
+  tb.insertAdjacentHTML('afterbegin','<div class="xm-tgar"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 4 Q4.5 9 9 4 T18 4 T27 4 T36 4 T45 4 T54 4 T63 4 T72 4 T81 4 T90 4 T100 4" fill="none" stroke="#1f4a30" stroke-width=".6" vector-effect="non-scaling-stroke"/></svg>'+L+'</div>');
+  var dec={Home:'<svg viewBox="0 0 24 14"><path d="M12 6C9 2 5 3 2 1c1 3 0 5 2 6 3 0 5 1 8-1z" fill="#2f8a5a"/><path d="M12 6c3-4 7-3 10-5-1 3 0 5-2 6-3 0-5 1-8-1z" fill="#246b45"/><circle cx="11" cy="8" r="2.4" fill="#d83a48"/><circle cx="14" cy="8.6" r="2.2" fill="#c42a36"/></svg>',
+   Catalogo:'<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="#f6d77a" stroke="#b8862c" stroke-width=".8"/></svg>',
+   Offerte:'<svg viewBox="0 0 20 24"><path d="M10 0v5" stroke="#d8b25a" stroke-width="1.2"/><rect x="7.5" y="4" width="5" height="3" rx="1" fill="#c99a3c"/><circle cx="10" cy="14" r="8" fill="#c42a36"/><path d="M3 13c4 2 10 2 14 0" stroke="#f6d77a" stroke-width="1.4" fill="none"/><circle cx="7" cy="11" r="2" fill="#fff" opacity=".5"/></svg>',
+   Chat:'<svg viewBox="0 0 20 20" stroke="#dff3ff" stroke-width="1.6" stroke-linecap="round"><path d="M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9"/><path d="M8 2.5l2 2 2-2M8 17.5l2-2 2 2" fill="none"/></svg>'};
+  tb.querySelectorAll('button').forEach(function(b,i){b.classList.add('xm-t'+(i%3));var t=(b.textContent||'').trim();Object.keys(dec).forEach(function(k){if(t.indexOf(k)===0&&!b.querySelector('.xm-tdec'))b.insertAdjacentHTML('beforeend','<span class="xm-tdec xm-td-'+k.toLowerCase()+'">'+dec[k]+'</span>')})})}
+
  document.querySelectorAll('.n-vh h1,.n-cartpg .vh h1').forEach(function(h){if(!h.querySelector('.xm-holly'))h.insertAdjacentHTML('afterbegin',holly)});
  document.querySelectorAll('.n-card').forEach(function(c,i){addCap(c,70+i%9)});
  document.querySelectorAll('.n-chatpg').forEach(function(c){addCap(c,81)});

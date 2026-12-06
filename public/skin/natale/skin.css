@@ -418,3 +418,126 @@ html .n-login.xm-lg.xm-lg :is(#select-type-privato-btn,#select-type-attivita-btn
 .n-sh .more{color:#e9c46a!important}
 .n-sh .more svg{color:#e9c46a!important}
 .n-br{background:linear-gradient(180deg,rgba(14,40,74,.62),rgba(6,18,36,.78))!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* ===================== CHAT e CARRELLO scuri come la home ===================== */
+.n-chatpg,.n-cartpg{background:radial-gradient(120% 50% at 0 0,rgba(52,224,160,.14),transparent 60%),radial-gradient(90% 40% at 100% 10%,rgba(96,214,255,.12),transparent 60%),linear-gradient(180deg,#0d2342 0,#0a1c33 55%,#08162a)!important;color:#fff!important}
+.n-chatpg .ch-top{border-bottom:1px solid rgba(216,178,90,.45)!important}
+.n-chatpg .ch-top small{color:#e8d6a6!important}
+.n-chatpg .ch-top .cav{background:linear-gradient(180deg,#d63a48,#8a1824)!important;border:1.5px solid #e9c46a}
+.n-chatpg .ch-notif{background:rgba(6,16,32,.5)!important;border-bottom:1px solid rgba(216,178,90,.3)!important;color:#c3d2e2!important}
+.n-chatpg .ch-notif .on{background:linear-gradient(180deg,#2f8a5a,#1b5236)!important;border:1px solid #e9c46a;color:#fff3c4!important}
+.n-chatpg .ch-notif .lnk,.n-chatpg .ch-start .ck button{color:#e9c46a!important}
+.n-chatpg .ch-notif .mail input{background:rgba(6,16,32,.6)!important;color:#fff!important;border:1px solid rgba(216,178,90,.6)!important}
+.n-chatpg .msg{background:linear-gradient(180deg,rgba(14,40,74,.7),rgba(8,22,42,.8))!important;border:1px solid rgba(216,178,90,.5)!important;color:#fff!important}
+.n-chatpg .msg.me{background:linear-gradient(180deg,#2f8a5a,#1b5236 60%,#123d28)!important;border:1px solid #e9c46a!important;color:#fff!important}
+.n-chatpg .ch-day{background:rgba(216,178,90,.18)!important;color:#f6e3a6!important}
+.n-chatpg .ch-note{color:#c3d2e2!important}
+.n-chatpg .ch-start{background:linear-gradient(180deg,rgba(14,40,74,.62),rgba(6,18,36,.78))!important;border:1px solid rgba(216,178,90,.6)!important;color:#fff!important}
+.n-chatpg .ch-start>b{color:#f6e3a6!important}
+.n-chatpg .ch-start label{color:#e8d6a6!important}
+.n-chatpg .ch-start label em{color:#9fb4ca!important}
+.n-chatpg .ch-start input:not([type=checkbox]),.n-chatpg textarea,.n-chatpg .ch-in input{background:rgba(6,16,32,.6)!important;color:#fff!important;border:1px solid rgba(216,178,90,.6)!important}
+.n-chatpg input::placeholder,.n-chatpg textarea::placeholder{color:#7f93aa!important}
+.n-chatpg .ch-start input:focus{border-color:#e9c46a!important}
+.n-chatpg .ch-start .ck{color:#c3d2e2!important}
+.n-chatpg .ch-start .ck input{accent-color:#b8283a}
+.n-chatpg .ch-start .go{background:linear-gradient(180deg,#d63a48,#a51f2c 60%,#8a1824)!important;border:1.5px solid #e9c46a!important;color:#fff!important}
+.n-chatpg>:last-child:not(.chat-body){background:rgba(6,16,32,.55)!important;border-top:1px solid rgba(216,178,90,.35)!important}
+.n-cartpg .min,.n-cartpg .ci{background:linear-gradient(180deg,rgba(14,40,74,.62),rgba(6,18,36,.78))!important;border:1px solid rgba(216,178,90,.6)!important;color:#fff!important}
+.n-cartpg .min p,.n-cartpg .ci small{color:#c3d2e2!important}
+.n-cartpg .min p b{color:#f6e3a6!important}
+.n-cartpg .meter{background:rgba(255,255,255,.12)!important}
+.n-cartpg .meter i{background:repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px),linear-gradient(90deg,#d63a48,#a51f2c)!important}
+.n-cartpg .meter.full i{background:repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px),linear-gradient(90deg,#2f8a5a,#1b5236)!important}
+.n-cartpg .ci img{background:#fff!important}
+.n-cartpg .ci .st{background:rgba(6,16,32,.6)!important;border:1px solid rgba(216,178,90,.5)}
+.n-cartpg .ci .st button,.n-cartpg .ci .st b,.n-cartpg .ci .pc{color:#fff!important}
+.n-cartpg .empty{color:#c3d2e2!important}
+.n-cartpg .empty .n-bi{background:linear-gradient(180deg,#d63a48,#a51f2c 60%,#8a1824)!important;border:1.5px solid #e9c46a}
+.n-cartpg .sfoot{background:rgba(6,16,32,.55)!important;border-top:1px solid rgba(216,178,90,.4)!important}
+.n-cartpg .sfoot .tot small{color:#c3d2e2!important}
+.n-cartpg .sfoot .tot b{color:#f6e3a6!important}
+
+/* riquadro "Catalogo completo" rosso con linee oblique */
+.n-cat.all{background:radial-gradient(ellipse at 85% 0,rgba(246,227,166,.22),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 12px,transparent 12px 24px),linear-gradient(150deg,#2f8a5a,#1b5236 50%,#0d2f1e)!important}
+/* barra in basso: scheda attiva dorata */
+.n-tab button.on::before{background:radial-gradient(closest-side,rgba(233,196,106,.28),transparent)!important}
+.n-tab{border:1px solid rgba(216,178,90,.55)!important}
+.n-tab .ind{background:linear-gradient(180deg,rgba(214,58,72,.35),rgba(138,24,36,.35))!important;border:1px solid rgba(233,196,106,.55)}
+
+/* ===================== BARRA DI NAVIGAZIONE NATALIZIA ===================== */
+.n-tab{background:radial-gradient(ellipse at 50% 0,rgba(246,227,166,.14),transparent 60%),repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 12px,transparent 12px 24px),linear-gradient(170deg,rgba(27,82,54,.92),rgba(12,40,34,.92) 45%,rgba(9,22,40,.94))!important;border:1.5px solid rgba(233,196,106,.75)!important;box-shadow:0 0 0 3px rgba(233,196,106,.1),0 20px 40px rgba(0,0,0,.5)!important;overflow:visible!important}
+.xm-tgar{position:absolute;left:14px;right:14px;top:-7px;height:16px;z-index:3;pointer-events:none}
+.xm-tgar svg{position:absolute;inset:0;width:100%;height:100%}
+.xm-tgar i{position:absolute;width:5px;height:7px;margin-left:-2.5px;border-radius:50% 50% 45% 45%;background:var(--c);box-shadow:0 0 6px 2px var(--c);animation:xtw 3s ease-in-out infinite alternate}
+.xm-tgar i::before{content:"";position:absolute;left:1px;top:-2px;width:3px;height:2px;background:#2a2f36;border-radius:1px}
+@keyframes xtw{0%,40%{opacity:1}100%{opacity:.45}}
+.n-tab button{color:#e8d6a6!important}
+.n-tab button .n-si{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.n-tab button.xm-t0 .n-si{color:#ef5a66!important}
+.n-tab button.xm-t1 .n-si{color:#5fc48a!important}
+.n-tab button.xm-t2 .n-si{color:#f0c96a!important}
+.n-tab button.xm-on{color:#fff!important}
+.n-tab .ind{background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 8px,transparent 8px 16px),linear-gradient(180deg,#d63a48,#a51f2c 60%,#8a1824)!important;border:1.5px solid #e9c46a!important;box-shadow:0 6px 14px rgba(165,31,44,.45),inset 0 1px 0 rgba(255,220,200,.4)!important;opacity:1!important}
+.xm-tdec{position:absolute;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.xm-tdec svg{display:block;width:100%;height:100%}
+.xm-td-home{width:20px;height:12px;left:50%;top:-1px;margin-left:-2px}
+.xm-td-catalogo{width:11px;height:11px;left:50%;top:-2px;margin-left:8px}
+.xm-td-offerte{width:10px;height:13px;left:50%;top:-1px;margin-left:7px;transform-origin:50% 0;animation:xdball 4s ease-in-out infinite alternate}
+.xm-td-chat{width:10px;height:10px;left:50%;top:-1px;margin-left:8px;animation:xspin 12s linear infinite}
+@keyframes xspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.xm-tgar i,.xm-td-offerte,.xm-td-chat{animation:none}}
+.n-tab button.xm-t0:not(.xm-on) svg:not(.xm-icd):not(.xm-tdec svg){color:#ef5a66!important}.n-tab button.xm-t1:not(.xm-on) svg:not(.xm-icd){color:#5fc48a!important}.n-tab button.xm-t2:not(.xm-on) svg:not(.xm-icd){color:#f0c96a!important}
+.n-tab button.xm-on svg:not(.xm-icd){color:#fff3c4!important}
+
+/* box servizi (Roma città, Tutta Italia...) in oro con linee oblique */
+.n-serv .n-sv,.n-sv{background:radial-gradient(ellipse at 85% 0,rgba(255,250,225,.55),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 12px,transparent 12px 24px),linear-gradient(160deg,#f6e3a6,#d8b25a 45%,#a77d2c)!important;border:1.5px solid #fff0c2!important;box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.n-sv b,.n-sv h3,.n-sv strong{color:#3a2606!important}
+.n-sv small,.n-sv p,.n-sv span:not(.xm-cap){color:#5a3f12!important}
+.n-sv .n-bi{background:linear-gradient(180deg,#d63a48,#a51f2c 60%,#8a1824)!important;border:1.5px solid #fff0c2!important;box-shadow:0 6px 14px rgba(120,20,30,.35)!important;color:#fff!important}
+.n-sv .n-bi svg{color:#fff!important}
+
+/* box Riordino rapido in oro con linee oblique, pulsante verde */
+.n-reorder{background:radial-gradient(ellipse at 85% 0,rgba(255,250,225,.55),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 12px,transparent 12px 24px),linear-gradient(160deg,#f6e3a6,#d8b25a 45%,#a77d2c)!important;border:1.5px solid #fff0c2!important;box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.n-reorder b,.n-reorder strong{color:#3a2606!important}
+.n-reorder small,.n-reorder p{color:#5a3f12!important}
+.n-reorder>svg,.n-reorder .n-bi,.n-reorder>span svg{color:#a51f2c!important}
+.n-reorder .go{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 9px,transparent 9px 18px),linear-gradient(180deg,#2f8a5a,#1b5236 60%,#123d28)!important;color:#fff3c4!important;border:1.5px solid #fff0c2!important;box-shadow:0 6px 14px rgba(10,50,30,.4),inset 0 1px 0 rgba(200,255,220,.35)!important}
+html .n-reorder .n-hold{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 9px,transparent 9px 18px),linear-gradient(180deg,#2f8a5a,#1b5236 60%,#123d28)!important;color:#fff3c4!important;border:1.5px solid #fff0c2!important;box-shadow:0 6px 14px rgba(10,50,30,.4),inset 0 1px 0 rgba(200,255,220,.35)!important;overflow:hidden}
+html .n-reorder .n-hold i{background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px),linear-gradient(90deg,#d63a48,#a51f2c)!important}
+html .n-reorder .n-hold.ok{background:linear-gradient(180deg,#3d9463,#1b5236)!important;border-color:#e9c46a!important}
+/* box servizi: riquadri icone verdi, disegni oro */
+.n-sv .n-bi{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 8px,transparent 8px 16px),linear-gradient(180deg,#2f8a5a,#1b5236 60%,#123d28)!important;box-shadow:0 6px 14px rgba(10,50,30,.4),inset 0 1px 0 rgba(200,255,220,.3)!important;color:#f0c96a!important}
+.n-sv .n-bi,.n-sv .n-bi *{color:#f0c96a!important}
+.n-sv .n-bi [fill]:not([fill="none"]):not([fill="currentColor"]){fill:#f0c96a!important}
+.n-sv .n-bi [stroke]:not([stroke="none"]):not([stroke="currentColor"]){stroke:#f0c96a!important}
+.n-sv .n-bi [fill="#fff"],.n-sv .n-bi [fill="white"],.n-sv .n-bi [fill="#ffffff"]{fill:#1b5236!important}
+html body .n-sv .n-bi [fill="#0b1a2e"][fill="#0b1a2e"][fill]:not([fill=none]){fill:#1b5236!important}html body .n-sv .n-bi [stroke="#0b1a2e"][stroke="#0b1a2e"][stroke]:not([stroke=none]){stroke:#1b5236!important}
+
+/* pannello Notifiche in oro con linee oblique */
+html .xm-ntf.xm-ntf{background:radial-gradient(ellipse at 85% 0,rgba(255,250,225,.55),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 12px,transparent 12px 24px),linear-gradient(160deg,#f6e3a6,#d8b25a 45%,#a77d2c)!important;border:1.5px solid #fff0c2!important;box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.6)!important}
+html .xm-ntf .xm-ntfh{border-bottom:1px solid rgba(90,63,18,.25)!important}
+html .xm-ntf h3,html .xm-ntf h4{color:#3a2606!important}
+html .xm-ntf .xm-ntfh svg{color:#a51f2c!important}
+html .xm-ntf .xm-ntfh button{color:#1b5236!important;font-weight:700!important}
+html .xm-ntf .xm-ntfh button:last-child{color:#5a3f12!important}
+html .xm-ntf p,html .xm-ntf span{color:#5a3f12!important}
+html .xm-ntf>div:not(.xm-ntfh){border-color:rgba(90,63,18,.2)!important}
+html .xm-ntf>div:not(.xm-ntfh)>*{border-color:rgba(90,63,18,.2)!important;background:transparent!important}
+html .xm-ntf>div:not(.xm-ntfh)>*:hover{background:rgba(255,255,255,.18)!important}
+html .xm-ntf>div:not(.xm-ntfh) .rounded-xl{background:linear-gradient(180deg,#2f8a5a,#1b5236)!important}
+html .xm-ntf>div:not(.xm-ntfh) .rounded-xl svg{color:#f0c96a!important}
+
+/* box Ho.Re.Ca.: box oro a righe, schede verdi a righe (la fascia rossa del titolo resta com'è) */
+.n-light>.n-sec.xm-horeca{background:radial-gradient(ellipse at 85% 0,rgba(255,250,225,.5),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 14px,transparent 14px 28px),linear-gradient(160deg,#f6e3a6,#d8b25a 45%,#a77d2c)!important;border:1.5px solid #fff0c2!important}
+.n-sec.xm-horeca .n-hc{background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 12px,transparent 12px 24px),linear-gradient(170deg,#2f8a5a,#1b5236 55%,#123d28)!important;border:1.5px solid #fff0c2!important;box-shadow:0 10px 22px rgba(60,40,10,.35),inset 0 1px 0 rgba(200,255,220,.3)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.n-sec.xm-horeca .n-hc b{color:#fff!important}
+.n-sec.xm-horeca .n-hc small{color:#f6e3a6!important}
+.n-sec.xm-horeca>*:not(.n-sh):not(.xm-cap){background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* icone delle schede Ho.Re.Ca.: rosse con disegno oro */
+.n-sec.xm-horeca .n-hc .n-bi{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 8px,transparent 8px 16px),linear-gradient(180deg,#d63a48,#a51f2c 60%,#8a1824)!important;border:1.5px solid #fff0c2!important;box-shadow:0 6px 14px rgba(120,20,30,.4)!important}
+.n-sec.xm-horeca .n-hc .n-bi,.n-sec.xm-horeca .n-hc .n-bi *{color:#f0c96a!important}
+html body .n-sec.xm-horeca .n-hc .n-bi [fill]:not([fill=none]):not([fill=currentColor]){fill:#f0c96a!important}
+html body .n-sec.xm-horeca .n-hc .n-bi [stroke]:not([stroke=none]):not([stroke=currentColor]){stroke:#f0c96a!important}
+html body .n-sec.xm-horeca .n-hc .n-bi [fill="#0b1a2e"][fill="#0b1a2e"][fill]:not([fill=none]){fill:#8a1824!important}
+html body .n-sec.xm-horeca .n-hc .n-bi [stroke="#0b1a2e"][stroke="#0b1a2e"][stroke]:not([stroke=none]){stroke:#8a1824!important}
