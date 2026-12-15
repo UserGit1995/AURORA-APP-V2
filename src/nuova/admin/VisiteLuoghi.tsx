@@ -235,37 +235,173 @@ function useImmagini(titolo: string, riserva = ''): Img {
   return r;
 }
 
+/* città: cerca su Wikidata per nome e tiene solo il risultato che si trova davvero lì (entro 35 km),
+   così non escono foto sbagliate di cose con lo stesso nome */
+type ImgC = Img & { nome: string };
+const memC: Record<string, ImgC & { t: number }> = {};
+try { Object.assign(memC, JSON.parse(localStorage.getItem(CACHE_KEY + 'c') || '{}') || {}); } catch { /* niente */ }
+const inCorsoC = new Map<string, Promise<ImgC>>();
+const kmTra = (a: number, b: number, c: number, d: number) => {
+  const r = Math.PI / 180, x = (d - b) * r * Math.cos(((a + c) / 2) * r), y = (c - a) * r;
+  return Math.sqrt(x * x + y * y) * 6371;
+};
+const chiaveC = (nome: string, lat: number, lon: number) => `${nome.toLowerCase()}|${lat.toFixed(1)}|${lon.toFixed(1)}`;
+export const nomeItaliano = (nome: string, lat?: number | null, lon?: number | null) =>
+  (lat && lon && memC[chiaveC(nome, lat, lon)]?.nome) || nome;
+async function scaricaCitta(nome: string, lat: number, lon: number): Promise<ImgC> {
+  const vuoto = { foto: '', stemma: '', nome: '' };
+  for (const lang of ['it', 'en']) {
+    const sj = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&type=item&limit=15&language=${lang}&uselang=it&search=${encodeURIComponent(nome)}`)).json();
+    const ids: string[] = (sj?.search || []).map((x: any) => x.id);
+    if (!ids.length) continue;
+    const ej = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|labels|sitelinks&languages=it&sitefilter=itwiki&ids=${ids.join('|')}`)).json();
+    for (const id of ids) {
+      const e = ej?.entities?.[id];
+      const c = e?.claims?.P625?.[0]?.mainsnak?.datavalue?.value;
+      if (!c || kmTra(lat, lon, c.latitude, c.longitude) > 35) continue;
+      const v = (k: string) => e.claims?.[k]?.[0]?.mainsnak?.datavalue?.value as string | undefined;
+      let foto = v('P18') ? filePath(v('P18')!, 800) : '';
+      const wt = e.sitelinks?.itwiki?.title;
+      if (!foto && wt) foto = (await pagina(wt))?.thumb || '';
+      return { foto, stemma: v('P94') ? filePath(v('P94')!, 160) : '', nome: e.labels?.it?.value || '' };
+    }
+  }
+  return vuoto;
+}
+function useCitta(nome: string, lat: number, lon: number): ImgC {
+  const k = nome && lat && lon ? chiaveC(nome, lat, lon) : '';
+  const [r, setR] = useState<ImgC>(() => (k && memC[k]) || { foto: '', stemma: '', nome: '' });
+  useEffect(() => {
+    if (!k) return;
+    const c = memC[k];
+    if (c && Date.now() - c.t < MESE) { setR(c); return; }
+    let vivo = true;
+    if (!inCorsoC.has(k)) {
+      inCorsoC.set(k, scaricaCitta(nome, lat, lon).then((x) => {
+        memC[k] = { ...x, t: Date.now() };
+        try { localStorage.setItem(CACHE_KEY + 'c', JSON.stringify(memC)); } catch { /* memoria piena */ }
+        return x;
+      }).catch(() => ({ foto: '', stemma: '', nome: '' })));
+    }
+    inCorsoC.get(k)!.then((x) => vivo && setR(x));
+    return () => { vivo = false; };
+  }, [k, nome, lat, lon]);
+  return r;
+}
+
+/* nazioni e regioni di tutto il mondo: Wikidata per codice ufficiale ISO
+   (P297 = codice della nazione, P300 = codice della regione), quindi nessun errore di nome */
+type Ent = { nome: string; foto: string; stemma: string; bandiera: string };
+const VUOTA: Ent = { nome: '', foto: '', stemma: '', bandiera: '' };
+const memE: Record<string, Ent & { t: number }> = {};
+try { Object.assign(memE, JSON.parse(localStorage.getItem(CACHE_KEY + 'e') || '{}') || {}); } catch { /* niente */ }
+const inCorsoE = new Map<string, Promise<Ent>>();
+async function scaricaEnt(prop: string, val: string): Promise<Ent> {
+  const sj = await (await fetch(`https://www.wikidata.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=3&srsearch=${encodeURIComponent(`haswbstatement:${prop}=${val}`)}`)).json();
+  const id: string = sj?.query?.search?.[0]?.title || '';
+  if (!/^Q\d+$/.test(id)) return VUOTA;
+  const ej = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|labels&languages=it|en&ids=${id}`)).json();
+  const e = ej?.entities?.[id];
+  if (!e) return VUOTA;
+  const v = (k: string) => e.claims?.[k]?.[0]?.mainsnak?.datavalue?.value as string | undefined;
+  return {
+    nome: e.labels?.it?.value || e.labels?.en?.value || '',
+    foto: v('P18') ? filePath(v('P18')!, 800) : '',
+    stemma: v('P94') ? filePath(v('P94')!, 160) : '',
+    bandiera: v('P41') ? filePath(v('P41')!, 160) : '',
+  };
+}
+function useEnt(prop: string, val: string): Ent {
+  const k = val ? `${prop}=${val}` : '';
+  const [r, setR] = useState<Ent>(() => (k && memE[k]) || VUOTA);
+  useEffect(() => {
+    if (!k) { setR(VUOTA); return; }
+    const c = memE[k];
+    if (c && Date.now() - c.t < MESE) { setR(c); return; }
+    let vivo = true;
+    if (!inCorsoE.has(k)) {
+      inCorsoE.set(k, scaricaEnt(prop, val).then((x) => {
+        memE[k] = { ...x, t: Date.now() };
+        try { localStorage.setItem(CACHE_KEY + 'e', JSON.stringify(memE)); } catch { /* memoria piena */ }
+        return x;
+      }).catch(() => VUOTA));
+    }
+    inCorsoE.get(k)!.then((x) => vivo && setR(x));
+    return () => { vivo = false; };
+  }, [k, prop, val]);
+  return r;
+}
+const bandierina = (iso: string) => (iso ? `https://flagcdn.com/w80/${iso}.png` : '');
+
 /* ---------------- luoghi ---------------- */
 type Livello = 'nazioni' | 'regioni' | 'province' | 'citta';
 const LIV: Record<Livello, string> = { nazioni: 'Nazioni', regioni: 'Regioni', province: 'Province', citta: 'Città' };
 type Voce = {
   key: string; n: string; s: string; v: number;
-  foto: { t: string; r?: string } | { flag: string };
-  stemma: { t: string; r?: string } | null;
-  stemma2: { t: string; r?: string } | null;
-  bandiera?: boolean; cityKey?: string;
+  tipo: Livello;
+  iso: string;          // codice nazione minuscolo (it, ie, us...)
+  regIso: string;       // codice ufficiale della regione estera (IE-L, US-CA...)
+  reg: string;          // regione come arriva (nome per l'Italia, codice per l'estero)
+  paese: string;
+  sig?: string;         // sigla provincia italiana
+  cityKey?: string;
+  geo?: { lat: number; lon: number; n: number; pn: string };
 };
 
 const RigaLuogo: React.FC<{ x: Voce; onPick: () => void }> = ({ x, onPick }) => {
-  const fotoT = 'flag' in x.foto ? '' : x.foto.t;
-  const fotoR = 'flag' in x.foto ? '' : x.foto.r || '';
-  const f = useImmagini(fotoT, fotoR);
-  const s1 = useImmagini(x.stemma?.t || '', x.stemma?.r || '');
-  const s2 = useImmagini(x.stemma2?.t || '', x.stemma2?.r || '');
-  const foto = 'flag' in x.foto ? x.foto.flag : f.foto;
+  const it = x.paese === 'Italia';
+  const g = x.tipo === 'citta' && x.geo && x.geo.n ? x.geo : undefined;
+  // città (tutto il mondo): per nome + posizione
+  const cc = useCitta(g ? x.n : '', g ? g.lat / g.n : 0, g ? g.lon / g.n : 0);
+  // nazione (tutto il mondo): per codice ISO
+  const naz = useEnt('P297', x.tipo === 'nazioni' && x.iso ? x.iso.toUpperCase() : '');
+  // regione estera: per codice ISO della regione
+  const regE = useEnt('P300', !it && x.regIso && (x.tipo === 'regioni' || x.tipo === 'citta') ? x.regIso : '');
+  // regioni e province italiane: per pagina Wikipedia
+  const regIt = useImmagini(it && x.reg && (x.tipo === 'regioni' || x.tipo === 'citta' || x.tipo === 'province') ? x.reg : '');
+  const fotoRegIt = useImmagini(it && x.tipo === 'regioni' ? CAPOLUOGO_REG[x.reg] || x.reg : '');
+  const prov = useImmagini(x.tipo === 'province' && x.sig ? provPagina(x.sig) : '');
+  const fotoProv = useImmagini(x.tipo === 'province' && x.sig ? provNome(x.sig) : '');
+
+  const stemmaReg = it ? regIt.stemma : regE.stemma || regE.bandiera;
+  const nomeReg = it ? x.reg : regE.nome || (x.reg.length > 3 ? x.reg : '');
+  let nome = x.n, sotto = x.s, foto = '', st1 = '', st2 = '', sfondoBandiera = false;
+  if (x.tipo === 'nazioni') {
+    foto = x.iso ? `https://flagcdn.com/w640/${x.iso}.png` : naz.bandiera; sfondoBandiera = true;
+    st1 = naz.stemma;
+  } else if (x.tipo === 'regioni') {
+    nome = nomeReg || x.n; sotto = x.paese || 'Estero';
+    foto = it ? fotoRegIt.foto : regE.foto || (x.iso ? `https://flagcdn.com/w640/${x.iso}.png` : '');
+    sfondoBandiera = !it && !regE.foto;
+    st1 = stemmaReg;
+  } else if (x.tipo === 'province') {
+    foto = fotoProv.foto; st1 = prov.stemma; st2 = regIt.stemma;
+  } else {
+    nome = cc.nome || x.n; foto = cc.foto; st1 = cc.stemma; st2 = stemmaReg;
+    if (it) {
+      const pn = g?.pn || '';
+      sotto = pn && pn.toLowerCase() === nome.toLowerCase() ? `${nome} · ${x.reg}` : [pn ? `Provincia di ${pn}` : '', x.reg].filter(Boolean).join(' · ') || 'Italia';
+    } else {
+      sotto = [nomeReg, x.paese].filter(Boolean).join(' · ');
+    }
+  }
+  const flag = x.tipo !== 'nazioni' ? bandierina(x.iso) : '';
   const [ko, setKo] = useState<Record<string, boolean>>({});
   const no = (k: string) => () => setKo((o) => ({ ...o, [k]: true }));
   return (
     <button type="button" className="p26-luogo" onClick={onPick}>
       {foto && !ko.f && <img className="p26-lfoto" src={foto} alt="" loading="lazy" onError={no('f')} />}
-      <span className={x.bandiera ? 'p26-lsh p26-lshb' : 'p26-lsh'} />
-      {(s1.stemma && !ko.s1) || (s2.stemma && !ko.s2) ? (
+      <span className={sfondoBandiera ? 'p26-lsh p26-lshb' : 'p26-lsh'} />
+      {(st1 && !ko.s1) || (st2 && !ko.s2) ? (
         <span className="p26-larms">
-          {s1.stemma && !ko.s1 && <img src={s1.stemma} alt={`Stemma ${x.n}`} onError={no('s1')} />}
-          {s2.stemma && !ko.s2 && <img className="p26-larm2" src={s2.stemma} alt="Stemma della regione" onError={no('s2')} />}
+          {st1 && !ko.s1 && <img src={st1} alt={`Stemma ${nome}`} onError={no('s1')} />}
+          {st2 && !ko.s2 && <img className="p26-larm2" src={st2} alt={`Stemma ${nomeReg}`} onError={no('s2')} />}
         </span>
       ) : null}
-      <span className="p26-ltxt"><b>{x.n}</b><span>{x.s}</span></span>
+      <span className="p26-ltxt">
+        <b>{nome}</b>
+        <span>{flag && !ko.fl && <img className="p26-lflag" src={flag} alt={`Bandiera ${x.paese}`} onError={no('fl')} />}{sotto}</span>
+      </span>
       <span className="p26-lcnt">{x.v.toLocaleString('it-IT')}</span>
     </button>
   );
@@ -276,10 +412,11 @@ export const P26Luoghi: React.FC<{ list: VisitaLuogo[]; onCity: (k: string) => v
   const [quanti, setQuanti] = useState(10);
   const voci = useMemo<Voce[]>(() => {
     const m = new Map<string, Voce>();
-    const add = (key: string, mk: () => Omit<Voce, 'v' | 'key'>) => {
-      const o = m.get(key);
+    const add = (key: string, mk: () => Omit<Voce, 'v' | 'key'>, lat?: number, lon?: number) => {
+      let o = m.get(key);
       if (o) o.v++;
-      else m.set(key, { key, v: 1, ...mk() });
+      else { o = { key, v: 1, ...mk() }; m.set(key, o); }
+      if (o.geo && lat && lon) { o.geo.lat += lat; o.geo.lon += lon; o.geo.n++; }
     };
     list.forEach((r) => {
       const paese = (r.paese || '').trim();
@@ -287,32 +424,24 @@ export const P26Luoghi: React.FC<{ list: VisitaLuogo[]; onCity: (k: string) => v
       const reg = (r.regione || '').trim();
       const sig = (r.provincia || '').trim().toUpperCase();
       const citta = (r.citta || '').trim();
+      const iso = it ? 'it' : isoDi(paese);
+      const regIso = !it && iso && reg ? `${iso.toUpperCase()}-${reg.toUpperCase()}` : '';
+      const base = { iso, regIso, reg, paese };
       if (liv === 'nazioni') {
         if (!paese) return;
-        const iso = isoDi(paese);
-        add(paese, () => ({ n: paese, s: 'Nazione', foto: iso ? { flag: `https://flagcdn.com/w640/${iso}.png` } : { t: paese }, stemma: { t: paese }, stemma2: null, bandiera: true }));
+        add(paese, () => ({ ...base, tipo: 'nazioni', n: paese, s: 'Nazione' }));
       } else if (liv === 'regioni') {
         if (!reg) return;
-        if (it) add('IT|' + reg, () => ({ n: reg, s: 'Italia', foto: { t: CAPOLUOGO_REG[reg] || reg }, stemma: { t: reg }, stemma2: null }));
-        else {
-          const iso = isoDi(paese);
-          add(paese + '|' + reg, () => ({ n: reg, s: paese || 'Estero', foto: iso ? { flag: `https://flagcdn.com/w640/${iso}.png` } : { t: paese }, stemma: null, stemma2: null, bandiera: true }));
-        }
+        add(paese + '|' + reg, () => ({ ...base, tipo: 'regioni', n: reg, s: paese || 'Estero' }));
       } else if (liv === 'province') {
         if (!it || !sig || !PROV[sig]) return;
-        add(sig, () => ({ n: provNome(sig), s: `${provTipo(sig)} · ${reg}`, foto: { t: provNome(sig) }, stemma: { t: provPagina(sig) }, stemma2: reg ? { t: reg } : null, cityKey: provNome(sig).toLowerCase() }));
+        add(sig, () => ({ ...base, tipo: 'province', sig, n: provNome(sig), s: `${provTipo(sig)} · ${reg}`, cityKey: provNome(sig).toLowerCase() }));
       } else {
         if (!citta) return;
         const key = (citta + '|' + paese).toLowerCase();
-        if (it) {
-          const pn = sig ? provNome(sig) : '';
-          const sub = pn && pn.toLowerCase() === citta.toLowerCase() ? `${citta} · ${reg}` : [pn ? `Provincia di ${pn}` : '', reg].filter(Boolean).join(' · ');
-          const ris = `${citta} comune ${pn || reg}`;
-          add(key, () => ({ n: citta, s: sub || 'Italia', foto: { t: citta, r: ris }, stemma: { t: citta, r: ris }, stemma2: reg ? { t: reg } : null, cityKey: key }));
-        } else {
-          const ris = `${citta} ${paese}`;
-          add(key, () => ({ n: citta, s: [reg, paese].filter(Boolean).join(' · '), foto: { t: citta, r: ris }, stemma: { t: citta, r: ris }, stemma2: null, cityKey: key }));
-        }
+        const lat = Number(r.lat) || 0, lon = Number(r.lon) || 0;
+        const pn = it && sig ? provNome(sig) : '';
+        add(key, () => ({ ...base, tipo: 'citta', n: citta, s: it ? 'Italia' : paese, cityKey: key, geo: { lat: 0, lon: 0, n: 0, pn } }), lat, lon);
       }
     });
     return [...m.values()].sort((a, b) => b.v - a.v);
@@ -346,17 +475,25 @@ let leafletP: Promise<any> | null = null;
 function caricaLeaflet(): Promise<any> {
   if (window.L) return Promise.resolve(window.L);
   if (!leafletP) {
-    leafletP = new Promise((ok, ko) => {
+    // prima il foglio di stile, poi lo script: senza lo stile la mappa resta vuota
+    const carica = (base: string) => new Promise<any>((ok, ko) => {
       const css = document.createElement('link');
       css.rel = 'stylesheet';
-      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      css.href = `${base}/leaflet.css`;
+      css.onload = () => {
+        if (window.L) { ok(window.L); return; }
+        const s = document.createElement('script');
+        s.src = `${base}/leaflet.js`;
+        s.onload = () => (window.L ? ok(window.L) : ko(new Error('leaflet')));
+        s.onerror = () => ko(new Error('leaflet'));
+        document.head.appendChild(s);
+      };
+      css.onerror = () => ko(new Error('leaflet'));
       document.head.appendChild(css);
-      const s = document.createElement('script');
-      s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      s.onload = () => (window.L ? ok(window.L) : ko(new Error('leaflet')));
-      s.onerror = () => { leafletP = null; ko(new Error('leaflet')); };
-      document.head.appendChild(s);
     });
+    leafletP = carica('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist')
+      .catch(() => carica('https://unpkg.com/leaflet@1.9.4/dist'))
+      .catch((e) => { leafletP = null; throw e; });
   }
   return leafletP;
 }
@@ -406,11 +543,17 @@ export const P26Mappa: React.FC<{
       m.attributionControl.setPrefix(false);
       layer.current = L.layerGroup().addTo(m);
       map.current = m;
+      // la mappa si ridisegna quando il riquadro cambia misura (apertura pagina, rotazione del telefono)
+      const ro = new ResizeObserver(() => m.invalidateSize());
+      ro.observe(box.current);
+      osserva.current = ro;
+      setTimeout(() => m.invalidateSize(), 400);
       setPronta(true);
     }).catch(() => vivo && setErrore(true));
     return () => { vivo = false; };
   }, []);
-  useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
+  const osserva = useRef<ResizeObserver | null>(null);
+  useEffect(() => () => { osserva.current?.disconnect(); map.current?.remove(); map.current = null; }, []);
 
   // disegna macchie e segnaposto
   const primaVolta = useRef(true);
@@ -429,7 +572,7 @@ export const P26Mappa: React.FC<{
     punti.forEach((p) => {
       const on = sel === p.key, big = on || p.v > 3;
       const w = on ? 30 : big ? 24 : 18, h = Math.round((w * 34) / 24);
-      const label = on || big || z >= 8 ? `<span class="p26-pinl">${esc(p.n)}</span>` : '';
+      const label = on || big || z >= 8 ? `<span class="p26-pinl">${esc(nomeItaliano(p.n, p.lat, p.lon))}</span>` : '';
       const mk = L.marker([p.lat, p.lon], {
         zIndexOffset: on ? 1000 : big ? 100 : 0, title: p.n,
         icon: L.divIcon({ className: 'p26-pin', html: pin(w, on ? '#c5221f' : '#ea4335') + label, iconSize: [w, h], iconAnchor: [w / 2, h] }),
@@ -461,7 +604,7 @@ export const P26Mappa: React.FC<{
   }, [pronta, sel, punti]);
 
   const scelta = sel ? punti.find((x) => x.key === sel || x.key.startsWith(sel + '|') || x.n.toLowerCase() === sel) : null;
-  const trovate = q.trim() ? punti.filter((p) => p.n.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
+  const trovate = q.trim() ? punti.filter((p) => `${p.n} ${nomeItaliano(p.n, p.lat, p.lon)}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
 
   return (
     <div className="p26-map">
@@ -476,7 +619,7 @@ export const P26Mappa: React.FC<{
           <div className="p26-msug">
             {trovate.map((p) => (
               <button key={p.key} type="button" onClick={() => { onSel(p.key); setQ(p.n); setAperta(false); }}>
-                <b>{p.n}</b><span>{p.v} {p.v === 1 ? 'visita' : 'visite'}</span>
+                <b>{nomeItaliano(p.n, p.lat, p.lon)}</b><span>{p.v} {p.v === 1 ? 'visita' : 'visite'}</span>
               </button>
             ))}
           </div>
@@ -493,7 +636,7 @@ export const P26Mappa: React.FC<{
       </div>
       {scelta && (
         <div className="p26-msel">
-          <b>{scelta.n}</b>
+          <b>{nomeItaliano(scelta.n, scelta.lat, scelta.lon)}</b>
           {scelta.s && <span>{scelta.s}</span>}
           <em>{scelta.v} {scelta.v === 1 ? 'visita' : 'visite'} · {perLabel}</em>
           <button type="button" aria-label="Chiudi" onClick={() => onSel(null)}>×</button>

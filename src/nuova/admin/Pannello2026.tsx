@@ -6,7 +6,7 @@ import { eur } from '../Icona';
 
 /*
  * Grafica 2026 del pannello di gestione (come la bozza approvata):
- * barra in alto e menu laterale in metallo spazzolato, sfondo ghiaccio con il cigno,
+ * barra in alto e menu laterale in tinta unita, sfondo ghiaccio con il cigno,
  * home con meteo, riquadri con foto, azioni rapide, ordini, vendite, controlli e avvisi.
  */
 
@@ -74,7 +74,6 @@ const Svg: React.FC<{ d: string; s?: number; w?: number; stroke?: string }> = ({
 /* ---------------- barra in alto ---------------- */
 export const P26Header: React.FC<{ onSearch: () => void; onNotif: () => void; onSite: () => void; notif: number }> = ({ onSearch, onNotif, onSite, notif }) => (
   <header className="p26-hd">
-    <img className="p26-tex" src={F + 'metallo.jpg'} alt="" aria-hidden="true" />
     <div className="p26-brand">
       <img src={F + 'logo-chiaro.png'} alt="Aurora" />
       <p>Pannello di gestione</p>
@@ -100,7 +99,6 @@ export const P26Header: React.FC<{ onSearch: () => void; onNotif: () => void; on
 /* ---------------- menu laterale ---------------- */
 export const P26Rail: React.FC<{ active: string; onPick: (g: P26Group) => void }> = ({ active, onPick }) => (
   <nav className="p26-rail" aria-label="Sezioni">
-    <img className="p26-tex" src={F + 'metallo.jpg'} alt="" aria-hidden="true" />
     {P26_GROUPS.map((g) => (
       <button key={g.id} type="button" className={`p26-rb${active === g.id ? ' p26-on' : ''}`} aria-label={g.label} onClick={() => onPick(g)}>
         <Svg d={g.d} />
