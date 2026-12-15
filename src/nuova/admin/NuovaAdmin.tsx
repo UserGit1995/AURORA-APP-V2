@@ -19,6 +19,8 @@ import { PushOrdiniCard } from './PushOrdiniCard';
 import { notifyChatReply } from '../../services/push';
 import './nuova-admin.css';
 import './admin-chiaro.css';
+import './pannello-2026.css';
+import { P26Header, P26Rail, P26Title, P26List, P26Home, P26_GROUPS, P26Group, P26Tab, p26GroupOf, p26ItemOf } from './Pannello2026';
 
 /*
  * Pannello di gestione con la grafica del prototipo "Aurora Pannello Admin".
@@ -296,135 +298,61 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
     </form>
   );
 
+  /* ---- grafica 2026: barra, menu laterale a icone, home e elenchi come nella bozza approvata ---- */
+  const [lista, setLista] = useState<string | null>(null);
+  const tabGroup = p26GroupOf(p.activeTab as P26Tab);
+  const railOn = lista || (p.activeTab === 'overview' ? 'home' : tabGroup?.id || 'home');
+  const listGroup = lista ? P26_GROUPS.find((g) => g.id === lista) || null : null;
+  const pick26 = (g: P26Group) => {
+    vib(6);
+    if (g.id === 'home') { setLista(null); go('overview'); return; }
+    if (g.items.length === 1) { setLista(null); go(g.items[0].tab); return; }
+    setLista(g.id);
+    if (viewRef.current) viewRef.current.scrollTop = 0;
+  };
+  const open26 = (t: P26Tab) => { setLista(null); go(t); };
+  const back26 = () => {
+    if (tabGroup && tabGroup.items.length > 1) setLista(tabGroup.id);
+    else { setLista(null); go('overview'); }
+  };
+  const isHome26 = !lista && p.activeTab === 'overview';
+  const item26 = p26ItemOf(p.activeTab as P26Tab);
+  const crumb26 = isHome26 || listGroup ? 'Pannello di gestione' : tabGroup && tabGroup.items.length > 1 ? tabGroup.label : 'Pannello di gestione';
+  const title26 = isHome26 ? 'Panoramica' : listGroup ? listGroup.label : item26?.l || cur?.label || '';
+  const full26 = !lista && p.activeTab === 'chat';
+  const content26 = isHome26 ? (
+    <P26Home go={(t) => go(t)} onNewProduct={p.onNewProduct} chatUnread={p.chatUnread} newRequests={p.newRequests} noPhoto={noPhoto} />
+  ) : listGroup ? (
+    <P26List
+      group={listGroup}
+      onOpen={open26}
+      extra={listGroup.id === 'imp' ? [{ l: 'Esci dall’account', s: `Chiudi la sessione di ${userName}`, img: 'parametri', onClick: () => { logout(); p.onClose(); } }] : undefined}
+    />
+  ) : custom ? (
+    <div className="a-vin p26-view" key={p.activeTab}>{view}</div>
+  ) : null;
+
   return (
-    <div className="na">
-      <div className="a-aur" aria-hidden="true"><i className="a-r1" /><i className="a-r2" /></div>
-      <img className="a-bgemb" src="/nuova/emblem.svg" alt="" aria-hidden="true" />
-      <img className="a-bgemb2" src="/nuova/emblem.svg" alt="" aria-hidden="true" />
-
-      {/* cassetto (telefono) */}
-      <div className={`a-scrim z-dscrim${side ? ' a-on' : ''}`} onClick={() => setSide(false)} />
-      <aside className={`z-drawer${side ? ' a-on' : ''}`} aria-label="Tutte le sezioni" aria-hidden={!side}>
-        <div className="z-dhead">
-          <img src="/nuova/logo-scuro.svg" alt="Aurora" />
-          <button type="button" className="z-x" aria-label="Chiudi" onClick={() => setSide(false)}><Ic n="x" s={20} /></button>
-        </div>
-        <nav className="z-dnav">
-          {NAV.map(([g, items]) => (
-            <div key={g}>
-              <p>{g}</p>
-              {items.map((it) => (
-                <button key={it.id} type="button" className={!more && p.activeTab === it.id ? 'a-on' : ''} onClick={() => go(it.id)}>
-                  <Ic n={it.icon} s={19} />
-                  <span>{it.label}</span>
-                  {it.badge ? <em className={it.hot ? 'a-hot' : ''}>{it.badge}</em> : null}
-                </button>
-              ))}
-            </div>
-          ))}
-          <div>
-            <p>Account</p>
-            <button type="button" onClick={() => { setSide(false); p.onClose(); }}><Ic n="storefront" s={19} /><span>Torna al negozio</span></button>
-            <button type="button" onClick={() => { logout(); p.onClose(); }}><Ic n="logout" s={19} /><span>Esci ({userName})</span></button>
+    <div className="na p26">
+      <img className="p26-bg" src="/nuova/pannello/sfondo.svg" alt="" aria-hidden="true" />
+      <P26Header
+        notif={notif}
+        onSearch={() => { setLista(null); searchAll(); }}
+        onNotif={() => { setLista(null); go('overview'); }}
+        onSite={p.onClose}
+      />
+      <div className="p26-body">
+        <P26Rail active={railOn} onPick={pick26} />
+        <main className={`p26-main${full26 ? ' p26-full' : ''}`} ref={viewRef}>
+          <div className={`p26-in${!isHome26 && !listGroup ? ' p26-wide' : ''}`}>
+            <P26Title crumb={crumb26} title={title26} onBack={isHome26 || listGroup ? undefined : back26} />
+            {!isHome26 && !listGroup && p.activeTab === 'products' && searchBox('z-search z-search-d p26-search')}
+            {content26}
+            {/* le altre sezioni restano montate (es. Rimuovi sfondo non perde il lavoro) */}
+            <div className="a-legacy p26-view" style={custom || lista || isHome26 ? { display: 'none' } : undefined}>{p.children}</div>
           </div>
-        </nav>
-      </aside>
-
-      <header className="z-top">
-        <div className="z-bar">
-          <button type="button" className="z-mb" aria-label="Menu" onClick={() => { setSide(true); vib(6); }}><Ic n="menu" s={22} /></button>
-          <button type="button" className="z-logo" onClick={() => go('overview')} aria-label="Panoramica">
-            <img src="/nuova/logo-scuro.svg" alt="Aurora" />
-            <span>Pannello<br />di gestione</span>
-          </button>
-          {searchBox('z-search z-search-d')}
-          <button type="button" className="z-link" onClick={() => go('overview')} aria-label="Notifiche">
-            <span className="z-bell"><Ic n="bell" s={22} />{notif > 0 && <b>{notif}</b>}</span>
-            <span className="z-lt"><small>{notif > 0 ? (notif === 1 ? '1 nuova' : `${notif} nuove`) : 'Nessuna nuova'}</small><b>Notifiche</b></span>
-          </button>
-          <button type="button" className="z-link z-hide-m" onClick={p.onClose}>
-            <Ic n="storefront" s={22} />
-            <span className="z-lt"><small>Torna al</small><b>Negozio</b></span>
-          </button>
-          <div className="z-acc" ref={acctRef}>
-            <button type="button" className="z-link" onClick={() => setAcct((x) => !x)} aria-expanded={acct}>
-              <span className="z-av">{initials(userName)}</span>
-              <span className="z-lt z-hide-m"><small>Ciao, {firstName || userName}</small><b>Account ▾</b></span>
-            </button>
-            {acct && (
-              <div className="z-dd z-dd-r">
-                <p className="z-ddh">{userName}<small>Amministratore</small></p>
-                <button type="button" onClick={() => { setAcct(false); p.onClose(); }}>Torna al negozio<small>Chiude il pannello</small></button>
-                <button type="button" onClick={() => go('more')}>Tutte le sezioni<small>Tutto il pannello in un colpo d'occhio</small></button>
-                <button type="button" onClick={() => { logout(); p.onClose(); }}>Esci<small>Chiudi la sessione da amministratore</small></button>
-              </div>
-            )}
-          </div>
-        </div>
-        {searchBox('z-search z-search-m')}
-        <nav className="z-nav" ref={navRef} aria-label="Sezioni">
-          <div className="z-navin">
-            {TOP.map((t) => {
-              const items = groupItems(t.group);
-              const on = !more && (t.id ? p.activeTab === t.id : items.some((i) => i.id === p.activeTab));
-              const hot = items.filter((i) => i.hot && i.badge);
-              const hotN = hot.reduce((n, i) => n + (parseInt(i.badge || '', 10) || 0), 0);
-              return (
-                <span className="z-ni" key={t.key}>
-                  <button
-                    type="button"
-                    className={`${on ? 'a-on' : ''}${menu === t.key ? ' z-open' : ''}`}
-                    aria-expanded={t.group ? menu === t.key : undefined}
-                    onClick={() => (t.id ? go(t.id) : setMenu((m) => (m === t.key ? null : t.key)))}
-                  >
-                    {t.label}
-                    {hotN > 0 ? <em>{hotN}</em> : hot.length ? <i className="z-dot" /> : null}
-                    {t.group ? <span className="z-car">▾</span> : null}
-                  </button>
-                  {t.group && menu === t.key && (
-                    <div className="z-dd">
-                      <p className="z-ddh">{t.label}</p>
-                      {items.map((it) => (
-                        <button key={it.id} type="button" className={!more && p.activeTab === it.id ? 'a-on' : ''} onClick={() => go(it.id)}>
-                          <span className="z-ddl">{it.label}{it.badge ? <em className={it.hot ? 'a-hot' : ''}>{it.badge}</em> : null}</span>
-                          <small>{it.desc}</small>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </span>
-              );
-            })}
-            <button type="button" className="z-new" onClick={p.onNewProduct}><Ic n="plus" s={15} /> Nuovo prodotto</button>
-          </div>
-        </nav>
-        <nav className="z-chips" aria-label="Scorciatoie" ref={chipsRef}>
-          {chips.map((c) => (
-            <button key={c.id} type="button" className={!more && p.activeTab === c.id ? 'a-on' : ''} onClick={() => go(c.id)}>
-              {c.label}
-              {c.id === 'orders' && toDo > 0 ? <em>{toDo}</em> : c.id === 'chat' && p.chatUnread > 0 ? <em>{p.chatUnread}</em> : null}
-            </button>
-          ))}
-        </nav>
-      </header>
-
-      <main className="a-main">
-        <div className="a-views">
-          <section className="a-view a-on" ref={viewRef}>
-            <div className="z-page">
-              <div className="z-ph">
-                <p className="z-crumb">
-                  {p.activeTab === 'overview' && !more ? <>Pannello di gestione</> : <><button type="button" onClick={() => go('overview')}>Panoramica</button>{crumb ? <> › {crumb}</> : null}</>}
-                </p>
-                <h1>{title}</h1>
-              </div>
-              <div className="a-vin" key={more ? 'more' : p.activeTab}>{view}</div>
-              {/* le altre sezioni restano montate (es. Rimuovi sfondo non perde il lavoro) */}
-              <div className="a-legacy" style={custom ? { display: 'none' } : undefined}>{p.children}</div>
-            </div>
-          </section>
-        </div>
-      </main>
+        </main>
+      </div>
       <div className={`a-toast${toastMsg ? ' a-on' : ''}`}><i><Ic n="check" s={15} /></i><span>{toastMsg}</span></div>
       {p.modals}
     </div>
