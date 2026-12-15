@@ -256,3 +256,21 @@
 .na.p26 .p26-lsrc{grid-column:1/-1;margin:2px 2px 0;font-size:10.5px;color:#5b6676}
 .na.p26 .p26-ltxt span{display:flex;align-items:center;gap:6px}
 .na.p26 .p26-lflag{width:20px;height:14px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.6),0 1px 2px rgba(0,0,0,.5);flex:none}
+/* mappamondo */
+.na.p26 .p26-globo{background:transparent;box-shadow:none}
+.na.p26 .p26-globo .p26-mapc{background:transparent}
+.na.p26 .p26-globo .maplibregl-canvas{outline:none}
+.na.p26 .p26-globo .maplibregl-ctrl-attrib{font-size:10px}
+.na.p26 .p26-pin{cursor:pointer;line-height:0}
+.na.p26 .p26-pin .p26-pinl{display:none;gap:5px;align-items:center;line-height:1.2}
+.na.p26 .p26-pinbig .p26-pinl,.na.p26 .p26-pin:hover .p26-pinl{display:flex}
+.na.p26 .p26-pinl i{font-style:normal;background:#ea4335;color:#fff;border-radius:9px;padding:1px 6px;font-size:11px;text-shadow:none}
+.na.p26 .p26-pinpulse{position:absolute;left:50%;bottom:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:rgba(234,67,53,.55);animation:p26-pulse 1.6s ease-out infinite;pointer-events:none}
+@keyframes p26-pulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(3.6);opacity:0}}
+.na.p26 .p26-mzoom button.p26-on{color:#1a73e8}
+.na.p26 .p26-mzoom svg{display:block;margin:auto}
+.na.p26 .p26-mlive{position:absolute;left:8px;bottom:22px;z-index:400;display:flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;background:rgba(255,255,255,.95);box-shadow:0 1px 4px rgba(0,0,0,.3);font:600 12.5px Roboto,Arial,sans-serif;color:#202124}
+.na.p26 .p26-mlived{width:9px;height:9px;border-radius:50%;background:#ea4335;box-shadow:0 0 0 0 rgba(234,67,53,.6);animation:p26-blink 1.4s ease-out infinite}
+@keyframes p26-blink{0%{box-shadow:0 0 0 0 rgba(234,67,53,.6)}100%{box-shadow:0 0 0 9px rgba(234,67,53,0)}}
+.na.p26 .p26-msel{bottom:60px}
+@media (prefers-reduced-motion:reduce){.na.p26 .p26-pinpulse,.na.p26 .p26-mlived{animation:none}}

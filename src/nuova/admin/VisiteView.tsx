@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ic, vib } from '../Icona';
 import { getSupabase } from '../../services/supabase';
 import { segnaNonContare } from '../../utils/trackVisit';
@@ -118,6 +118,27 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
     load();
   }, [load]);
 
+  // in tempo reale: ogni 15 secondi arrivano le visite nuove, senza ricaricare la pagina
+  const [ora, setOra] = useState(() => Date.now());
+  const righe = useRef<Visita[] | null>(null);
+  righe.current = rows;
+  useEffect(() => {
+    const t = window.setInterval(async () => {
+      setOra(Date.now());
+      const sb = getSupabase();
+      if (!sb || document.hidden) return;
+      const ultima = righe.current && righe.current[0] ? righe.current[0].created_at : '';
+      if (!ultima) return;
+      const { data } = await sb.from('visite').select('*').gt('created_at', ultima).order('created_at', { ascending: false }).limit(500);
+      if (data && data.length) setRows((r) => {
+        const ids = new Set((r || []).map((x) => x.id));
+        const nuove = (data as Visita[]).filter((x) => !ids.has(x.id));
+        return nuove.length ? [...nuove, ...(r || [])] : r;
+      });
+    }, 15000);
+    return () => window.clearInterval(t);
+  }, []);
+
   const all = rows || [];
   const nel = useMemo(() => {
     const t = daQuando(per);
@@ -152,7 +173,7 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
       <div className="p26-vis">
         <div className="p26-vis-a">
           <P26Mappa list={nelSrc} periodi={['Oggi', '7 giorni', '30 giorni']} per={per} perLabel={per === 'Oggi' ? 'oggi' : `ultimi ${per}`}
-            onPer={(x) => { setPer(x as Periodo); setQuante(100); vib(5); }} sel={citta} onSel={setCitta} iniziale="S" />
+            onPer={(x) => { setPer(x as Periodo); setQuante(100); vib(5); }} sel={citta} onSel={setCitta} iniziale="S" ora={ora} />
         </div>
         <div className="p26-vis-b">
           <P26KpiFoto items={[

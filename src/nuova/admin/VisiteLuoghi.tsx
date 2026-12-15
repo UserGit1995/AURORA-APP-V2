@@ -469,55 +469,59 @@ export const P26Luoghi: React.FC<{ list: VisitaLuogo[]; onCity: (k: string) => v
   );
 };
 
-/* ---------------- mappa stile Google Maps ---------------- */
-declare global { interface Window { L?: any } }
-let leafletP: Promise<any> | null = null;
-function caricaLeaflet(): Promise<any> {
-  if (window.L) return Promise.resolve(window.L);
-  if (!leafletP) {
-    // prima il foglio di stile, poi lo script: senza lo stile la mappa resta vuota
+/* ---------------- mappamondo interattivo (MapLibre + OpenFreeMap, gratis e senza chiave) ---------------- */
+declare global { interface Window { maplibregl?: any } }
+const ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.19.0/dist';
+const ML2 = 'https://unpkg.com/maplibre-gl@5.19.0/dist';
+let mlP: Promise<any> | null = null;
+function caricaMappa(): Promise<any> {
+  if (window.maplibregl) return Promise.resolve(window.maplibregl);
+  if (!mlP) {
     const carica = (base: string) => new Promise<any>((ok, ko) => {
       const css = document.createElement('link');
       css.rel = 'stylesheet';
-      css.href = `${base}/leaflet.css`;
+      css.href = `${base}/maplibre-gl.css`;
       css.onload = () => {
-        if (window.L) { ok(window.L); return; }
+        if (window.maplibregl) { ok(window.maplibregl); return; }
         const s = document.createElement('script');
-        s.src = `${base}/leaflet.js`;
-        s.onload = () => (window.L ? ok(window.L) : ko(new Error('leaflet')));
-        s.onerror = () => ko(new Error('leaflet'));
+        s.src = `${base}/maplibre-gl.js`;
+        s.onload = () => (window.maplibregl ? ok(window.maplibregl) : ko(new Error('mappa')));
+        s.onerror = () => ko(new Error('mappa'));
         document.head.appendChild(s);
       };
-      css.onerror = () => ko(new Error('leaflet'));
+      css.onerror = () => ko(new Error('mappa'));
       document.head.appendChild(css);
     });
-    leafletP = carica('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist')
-      .catch(() => carica('https://unpkg.com/leaflet@1.9.4/dist'))
-      .catch((e) => { leafletP = null; throw e; });
+    mlP = carica(ML).catch(() => carica(ML2)).catch((e) => { mlP = null; throw e; });
   }
-  return leafletP;
+  return mlP;
 }
 
-type Punto = { key: string; n: string; s: string; v: number; lat: number; lon: number };
+type Punto = { key: string; n: string; s: string; v: number; lat: number; lon: number; live: boolean };
 const pin = (w: number, fill: string) => {
   const h = Math.round((w * 34) / 24);
   return `<svg width="${w}" height="${h}" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 1C6 1 1.5 5.4 1.5 11.3 1.5 19 12 33 12 33s10.5-14 10.5-21.7C22.5 5.4 18 1 12 1z" fill="${fill}" stroke="#a50e0e" stroke-width="1.2"/><circle cx="12" cy="11.5" r="4" fill="#a50e0e"/></svg>`;
 };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+const LIVE_MIN = 5;
 
 export const P26Mappa: React.FC<{
   list: VisitaLuogo[]; periodi: string[]; per: string; onPer: (p: string) => void; perLabel: string;
-  sel: string | null; onSel: (k: string | null) => void; iniziale: string;
-}> = ({ list, periodi, per, onPer, perLabel, sel, onSel, iniziale }) => {
+  sel: string | null; onSel: (k: string | null) => void; iniziale: string; ora: number;
+}> = ({ list, periodi, per, onPer, perLabel, sel, onSel, iniziale, ora }) => {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
-  const layer = useRef<any>(null);
+  const markers = useRef<any[]>([]);
   const [pronta, setPronta] = useState(false);
   const [errore, setErrore] = useState(false);
+  const [gira, setGira] = useState(true);
+  const giraRef = useRef(true);
+  const tocco = useRef(0);
   const [q, setQ] = useState('');
   const [aperta, setAperta] = useState(false);
 
   const punti = useMemo<Punto[]>(() => {
+    const limite = ora - LIVE_MIN * 60000;
     const m = new Map<string, Punto & { la: number; lo: number; c: number }>();
     list.forEach((r) => {
       const citta = (r.citta || '').trim();
@@ -525,89 +529,109 @@ export const P26Mappa: React.FC<{
       if (!citta || !lat || !lon) return;
       const key = (citta + '|' + (r.paese || '')).toLowerCase();
       const sig = (r.provincia || '').toUpperCase();
+      const live = new Date(r.created_at).getTime() >= limite;
       const o = m.get(key);
-      if (o) { o.v++; o.la += lat; o.lo += lon; o.c++; }
-      else m.set(key, { key, n: citta, s: [sig && PROV[sig] && provNome(sig).toLowerCase() !== citta.toLowerCase() ? `Provincia di ${provNome(sig)}` : '', r.regione || '', r.paese && r.paese !== 'Italia' ? r.paese : ''].filter(Boolean).join(' · '), v: 1, lat, lon, la: lat, lo: lon, c: 1 });
+      if (o) { o.v++; o.la += lat; o.lo += lon; o.c++; o.live = o.live || live; }
+      else m.set(key, { key, n: citta, s: [sig && PROV[sig] && provNome(sig).toLowerCase() !== citta.toLowerCase() ? `Provincia di ${provNome(sig)}` : '', r.regione && r.regione.length > 3 ? r.regione : '', r.paese && r.paese !== 'Italia' ? r.paese : ''].filter(Boolean).join(' · '), v: 1, lat, lon, live, la: lat, lo: lon, c: 1 });
     });
-    return [...m.values()].map((p) => ({ key: p.key, n: p.n, s: p.s, v: p.v, lat: p.la / p.c, lon: p.lo / p.c })).sort((a, b) => b.v - a.v);
-  }, [list]);
+    return [...m.values()].map((p) => ({ key: p.key, n: p.n, s: p.s, v: p.v, live: p.live, lat: p.la / p.c, lon: p.lo / p.c })).sort((a, b) => b.v - a.v);
+  }, [list, ora]);
 
+  // crea il mappamondo
   useEffect(() => {
     let vivo = true;
-    caricaLeaflet().then((L) => {
+    caricaMappa().then((ml) => {
       if (!vivo || !box.current || map.current) return;
-      const m = L.map(box.current, { zoomControl: false, attributionControl: true, worldCopyJump: true }).setView([42.1, 12.6], 5);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO',
-      }).addTo(m);
-      m.attributionControl.setPrefix(false);
-      layer.current = L.layerGroup().addTo(m);
+      const largo = box.current.clientWidth > 600;
+      const m = new ml.Map({
+        container: box.current,
+        style: 'https://tiles.openfreemap.org/styles/liberty',
+        center: [12.5, 38], zoom: largo ? 1.7 : 1.15,
+        attributionControl: { compact: true },
+        maxPitch: 0, dragRotate: false,
+      });
       map.current = m;
-      // la mappa si ridisegna quando il riquadro cambia misura (apertura pagina, rotazione del telefono)
-      const ro = new ResizeObserver(() => m.invalidateSize());
+      m.on('load', () => {
+        try { m.setProjection({ type: 'globe' }); } catch { /* versione senza globo: resta il planisfero */ }
+        // nomi dei luoghi in italiano quando esistono
+        for (const l of m.getStyle().layers || []) {
+          if (l.type === 'symbol' && l.layout && l.layout['text-field']) {
+            try { m.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:it'], ['get', 'name']]); } catch { /* niente */ }
+          }
+        }
+        // alone rosso sotto i segnaposto, più grande dove ci sono più visite
+        m.addSource('p26v', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        m.addLayer({
+          id: 'p26v-alone', type: 'circle', source: 'p26v',
+          paint: {
+            'circle-color': '#ea4335', 'circle-opacity': 0.28, 'circle-blur': 0.7,
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, ['+', 6, ['*', 2.2, ['sqrt', ['get', 'v']]]], 8, ['+', 16, ['*', 6, ['sqrt', ['get', 'v']]]]],
+          },
+        });
+        setPronta(true);
+      });
+      m.on('error', () => { /* una piastrella che non arriva non blocca la mappa */ });
+      // rotazione continua finché nessuno la tocca
+      const ruota = () => {
+        if (!giraRef.current || Date.now() - tocco.current < 6000 || m.getZoom() > 3.5) return;
+        const c = m.getCenter();
+        c.lng -= 8;
+        m.easeTo({ center: c, duration: 1000, easing: (n: number) => n });
+      };
+      const fermo = () => { tocco.current = Date.now(); };
+      m.on('mousedown', fermo); m.on('touchstart', fermo); m.on('wheel', fermo); m.on('dragstart', fermo);
+      m.on('moveend', ruota);
+      const giro = window.setInterval(ruota, 1100);
+      const ro = new ResizeObserver(() => m.resize());
       ro.observe(box.current);
-      osserva.current = ro;
-      setTimeout(() => m.invalidateSize(), 400);
-      setPronta(true);
+      pulizia.current = () => { window.clearInterval(giro); ro.disconnect(); };
     }).catch(() => vivo && setErrore(true));
     return () => { vivo = false; };
   }, []);
-  const osserva = useRef<ResizeObserver | null>(null);
-  useEffect(() => () => { osserva.current?.disconnect(); map.current?.remove(); map.current = null; }, []);
+  const pulizia = useRef<() => void>(() => {});
+  useEffect(() => () => { pulizia.current(); markers.current.forEach((x) => x.remove()); map.current?.remove(); map.current = null; }, []);
+  useEffect(() => { giraRef.current = gira; if (gira) tocco.current = 0; }, [gira]);
 
-  // disegna macchie e segnaposto
-  const primaVolta = useRef(true);
+  // segnaposto e aloni
   useEffect(() => {
-    const L = window.L;
-    if (!pronta || !L || !layer.current) return;
-    layer.current.clearLayers();
-    const z = map.current.getZoom();
-    punti.forEach((p) => {
-      const r = Math.round(10 + Math.sqrt(p.v) * (z < 7 ? 7 : 12));
-      layer.current.addLayer(L.marker([p.lat, p.lon], {
-        interactive: false, keyboard: false,
-        icon: L.divIcon({ className: 'p26-heat', html: '', iconSize: [r * 2, r * 2], iconAnchor: [r, r] }),
-      }));
+    const ml = window.maplibregl;
+    const m = map.current;
+    if (!pronta || !ml || !m) return;
+    m.getSource('p26v')?.setData({
+      type: 'FeatureCollection',
+      features: punti.map((p) => ({ type: 'Feature', properties: { v: p.v }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })),
     });
-    punti.forEach((p) => {
-      const on = sel === p.key, big = on || p.v > 3;
-      const w = on ? 30 : big ? 24 : 18, h = Math.round((w * 34) / 24);
-      const label = on || big || z >= 8 ? `<span class="p26-pinl">${esc(nomeItaliano(p.n, p.lat, p.lon))}</span>` : '';
-      const mk = L.marker([p.lat, p.lon], {
-        zIndexOffset: on ? 1000 : big ? 100 : 0, title: p.n,
-        icon: L.divIcon({ className: 'p26-pin', html: pin(w, on ? '#c5221f' : '#ea4335') + label, iconSize: [w, h], iconAnchor: [w / 2, h] }),
-      });
-      mk.on('click', () => onSel(p.key));
-      layer.current.addLayer(mk);
+    markers.current.forEach((x) => x.remove());
+    markers.current = punti.slice(0, 400).map((p) => {
+      const on = sel === p.key, big = on || p.v > 3 || p.live;
+      const w = on ? 30 : big ? 24 : 18;
+      const el = document.createElement('div');
+      el.className = 'p26-pin' + (p.live ? ' p26-pinlive' : '') + (big ? ' p26-pinbig' : '');
+      el.title = `${p.n}: ${p.v} ${p.v === 1 ? 'visita' : 'visite'}`;
+      el.innerHTML = (p.live ? '<span class="p26-pinpulse"></span>' : '') + pin(w, on ? '#c5221f' : '#ea4335')
+        + `<span class="p26-pinl">${esc(nomeItaliano(p.n, p.lat, p.lon))}<i>${p.v}</i></span>`;
+      el.addEventListener('click', (e) => { e.stopPropagation(); onSel(p.key); });
+      return new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lon, p.lat]).addTo(m);
     });
-    if (primaVolta.current && punti.length) {
-      primaVolta.current = false;
-      const b = L.latLngBounds(punti.map((p) => [p.lat, p.lon]));
-      map.current.fitBounds(b.pad(0.25), { maxZoom: 9 });
-    }
   }, [pronta, punti, sel, onSel]);
-
-  // ridisegna le macchie quando cambia lo zoom
-  const [, setZ] = useState(0);
-  useEffect(() => {
-    if (!pronta) return;
-    const f = () => setZ((n) => n + 1);
-    map.current.on('zoomend', f);
-    return () => map.current?.off('zoomend', f);
-  }, [pronta]);
 
   // città scelta da fuori (dalla lista dei luoghi o dalla ricerca)
   useEffect(() => {
     if (!pronta || !sel) return;
     const p = punti.find((x) => x.key === sel || x.key.startsWith(sel + '|') || x.n.toLowerCase() === sel);
-    if (p) map.current.flyTo([p.lat, p.lon], Math.max(map.current.getZoom(), 10), { duration: 0.8 });
+    if (p) { setGira(false); map.current.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.current.getZoom(), 9), duration: 1600 }); }
   }, [pronta, sel, punti]);
+
+  const ora5 = useMemo(() => {
+    const limite = ora - LIVE_MIN * 60000;
+    return new Set(list.filter((r) => new Date(r.created_at).getTime() >= limite).map((r) => r.visitatore || r.ip || r.id)).size;
+  }, [list, ora]);
 
   const scelta = sel ? punti.find((x) => x.key === sel || x.key.startsWith(sel + '|') || x.n.toLowerCase() === sel) : null;
   const trovate = q.trim() ? punti.filter((p) => `${p.n} ${nomeItaliano(p.n, p.lat, p.lon)}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
 
   return (
-    <div className="p26-map">
+    <div className="p26-map p26-globo">
       <div ref={box} className="p26-mapc" />
       {errore && <div className="p26-maperr">Mappa non disponibile: controlla la connessione.</div>}
       <div className="p26-msearch">
@@ -631,8 +655,15 @@ export const P26Mappa: React.FC<{
         ))}
       </div>
       <div className="p26-mzoom">
-        <button type="button" aria-label="Avvicina" onClick={() => map.current?.zoomIn()}>+</button>
+        <button type="button" aria-label="Avvicina" onClick={() => { setGira(false); map.current?.zoomIn(); }}>+</button>
         <button type="button" aria-label="Allontana" onClick={() => map.current?.zoomOut()}>−</button>
+        <button type="button" aria-label="Mondo intero" title="Mondo intero, gira da solo" className={gira ? 'p26-on' : ''}
+          onClick={() => { onSel(null); setGira(true); map.current?.flyTo({ zoom: (box.current?.clientWidth || 0) > 600 ? 1.7 : 1.15, duration: 1500 }); }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9M12 3C9.5 5.7 8.2 8.7 8.2 12s1.3 6.3 3.8 9" /></svg>
+        </button>
+      </div>
+      <div className="p26-mlive" title="Persone sul sito negli ultimi 5 minuti">
+        <span className="p26-mlived" />LIVE · {ora5} {ora5 === 1 ? 'persona' : 'persone'} adesso
       </div>
       {scelta && (
         <div className="p26-msel">
