@@ -3,7 +3,8 @@ import { IconaVisita, IconeRiga } from './iconeVisite';
 import { Ic, vib } from '../Icona';
 import { getSupabase } from '../../services/supabase';
 import { segnaNonContare } from '../../utils/trackVisit';
-import { P26Mappa, P26KpiFoto, P26BarreSorgenti, P26Sorgenti, P26Luoghi, RigaVisita, sorgente, SrcK } from './VisiteLuoghi';
+import { P26Mappa, P26KpiFoto, P26BarreSorgenti, P26Sorgenti, P26Luoghi, RigaVisita, IcoTipo, sorgente, SrcK, VistaBreve } from './VisiteLuoghi';
+import { useAdmin } from '../../context/AdminContext';
 
 /* Visite al sito: quante persone entrano, da dove (paese, regione, città) e con quale IP.
    La posizione viene dall'indirizzo IP: è la zona del gestore internet, non l'indirizzo di casa. */
@@ -28,6 +29,9 @@ type Visita = {
 };
 
 const GIORNO = 24 * 3600 * 1000;
+
+type VistaRiga = { id: number; created_at: string; visitatore: string | null; tipo: string; titolo: string; prodotto_id: string | null; codice: string | null; percorso: string | null };
+const NOMI_TIPO: Record<string, string> = { pagina: 'Pagina', categoria: 'Categoria', marca: 'Marca', prodotto: 'Prodotto', ricerca: 'Ricerca' };
 const PERIODI = { Oggi: 0, '7 giorni': 7, '30 giorni': 30, '12 mesi': 365 } as const;
 type Periodo = keyof typeof PERIODI;
 
@@ -115,10 +119,46 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
     }
     setRows(out);
   }, []);
+  // pagine, categorie, marche, prodotti e ricerche viste (tabella visite_pagine)
+  const [viste, setViste] = useState<VistaRiga[]>([]);
+  const [visteErr, setVisteErr] = useState<string | null>(null);
+  const caricaViste = useCallback(async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const since = new Date(Date.now() - 365 * GIORNO).toISOString();
+    const out: VistaRiga[] = [];
+    for (let from = 0; from < 100000; from += 1000) {
+      const { data, error: e } = await sb.from('visite_pagine').select('*').gte('created_at', since).order('created_at', { ascending: false }).range(from, from + 999);
+      if (e) {
+        setVisteErr(/visite_pagine|schema cache|does not exist|could not find/i.test(e.message)
+          ? 'Per vedere pagine e prodotti guardati dai visitatori esegui una volta lo script visite_pagine.sql su Supabase.'
+          : 'Pagine viste non disponibili: ' + e.message);
+        return;
+      }
+      out.push(...((data as VistaRiga[]) || []));
+      if (!data || data.length < 1000) break;
+    }
+    setVisteErr(null);
+    setViste(out);
+  }, []);
   useEffect(() => {
     load();
-  }, [load]);
+    caricaViste();
+  }, [load, caricaViste]);
 
+  const visteRef = useRef<VistaRiga[]>([]);
+  visteRef.current = viste;
+  const caricaVisteNuove = async () => {
+    const sb = getSupabase();
+    const ultima = visteRef.current[0]?.created_at;
+    if (!sb || !ultima) return;
+    const { data } = await sb.from('visite_pagine').select('*').gt('created_at', ultima).order('created_at', { ascending: false }).limit(1000);
+    if (data && data.length) setViste((r) => {
+      const ids = new Set(r.map((x) => x.id));
+      const nuove = (data as VistaRiga[]).filter((x) => !ids.has(x.id));
+      return nuove.length ? [...nuove, ...r] : r;
+    });
+  };
   // in tempo reale: ogni 15 secondi arrivano le visite nuove, senza ricaricare la pagina
   const [ora, setOra] = useState(() => Date.now());
   const righe = useRef<Visita[] | null>(null);
@@ -131,6 +171,7 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
       const ultima = righe.current && righe.current[0] ? righe.current[0].created_at : '';
       if (!ultima) return;
       const { data } = await sb.from('visite').select('*').gt('created_at', ultima).order('created_at', { ascending: false }).limit(500);
+      caricaVisteNuove();
       if (data && data.length) setRows((r) => {
         const ids = new Set((r || []).map((x) => x.id));
         const nuove = (data as Visita[]).filter((x) => !ids.has(x.id));
@@ -168,6 +209,58 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
 
   const nelSrc = src ? nel.filter((v) => sorgente(v.provenienza) === src) : nel;
 
+  // foto dei prodotti dal catalogo
+  const { productsList } = useAdmin();
+  const prodotti = useMemo(() => {
+    const m = new Map<string, { image: string; name: string }>();
+    productsList.forEach((p) => m.set(p.id, { image: p.image, name: p.name }));
+    return m;
+  }, [productsList]);
+  const breve = useCallback((x: VistaRiga): VistaBreve => {
+    const p = x.prodotto_id ? prodotti.get(x.prodotto_id) : undefined;
+    return { tipo: x.tipo, titolo: x.titolo, img: p?.image || '' };
+  }, [prodotti]);
+  // cosa ha guardato ogni visita: le viste dello stesso visitatore fino alla sua visita successiva
+  const vistePerVisita = useMemo(() => {
+    const out = new Map<number, VistaBreve[]>();
+    if (!viste.length) return out;
+    const perVis = new Map<string, VistaRiga[]>();
+    viste.forEach((x) => { if (x.visitatore) { const a = perVis.get(x.visitatore) || []; a.push(x); perVis.set(x.visitatore, a); } });
+    const visPer = new Map<string, Visita[]>();
+    all.forEach((v) => { if (v.visitatore) { const a = visPer.get(v.visitatore) || []; a.push(v); visPer.set(v.visitatore, a); } });
+    visPer.forEach((lista, chi) => {
+      const ev = (perVis.get(chi) || []).slice().sort((a, b) => a.created_at.localeCompare(b.created_at));
+      if (!ev.length) return;
+      const ord = lista.slice().sort((a, b) => a.created_at.localeCompare(b.created_at));
+      ord.forEach((v, i) => {
+        const da = new Date(v.created_at).getTime() - 15000;
+        const a = i + 1 < ord.length ? new Date(ord[i + 1].created_at).getTime() - 15000 : Infinity;
+        const sue = ev.filter((x) => { const t = new Date(x.created_at).getTime(); return t >= da && t < a; });
+        if (sue.length) out.set(v.id, sue.map(breve));
+      });
+    });
+    return out;
+  }, [viste, all, breve]);
+  // classifiche del periodo
+  const visteNel = useMemo(() => {
+    const t = daQuando(per);
+    return viste.filter((x) => new Date(x.created_at).getTime() >= t);
+  }, [viste, per]);
+  const top = (tipi: string[], n = 10) => {
+    const m = new Map<string, { k: string; tipo: string; titolo: string; img: string; n: number }>();
+    visteNel.forEach((x) => {
+      if (!tipi.includes(x.tipo)) return;
+      const k = x.tipo + '|' + (x.prodotto_id || x.titolo.toLowerCase());
+      const o = m.get(k);
+      if (o) o.n++;
+      else m.set(k, { k, tipo: x.tipo, titolo: x.titolo, img: (x.prodotto_id && prodotti.get(x.prodotto_id)?.image) || '', n: 1 });
+    });
+    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, n);
+  };
+  const topProdotti = top(['prodotto']);
+  const topPagine = top(['pagina', 'categoria', 'marca']);
+  const topRicerche = top(['ricerca']);
+
   return (
     <>
       {error && <div className="a-card a-warn"><Ic n="shield" s={18} />{error}</div>}
@@ -189,13 +282,52 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
         <P26Luoghi list={nelSrc} onCity={(k) => { setCitta(k); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelector('.p26-main')?.scrollTo({ top: 0, behavior: 'smooth' }); }} />
       </div>
 
+      {visteErr && <div className="a-card a-warn" style={{ marginTop: 14 }}><Ic n="shield" s={18} />{visteErr}</div>}
+      {!visteErr && (
+        <div className="p26-guarda" style={{ marginTop: 14 }}>
+          <div className="a-card a-list">
+            <div className="a-ch"><h2>Prodotti più guardati</h2></div>
+            {topProdotti.length === 0 && <div className="a-empty">Nessun prodotto guardato in questo periodo.</div>}
+            {topProdotti.map((x) => (
+              <div key={x.k} className="a-row p26-grow">
+                <span className="p26-gimg">{x.img ? <img src={x.img} alt="" loading="lazy" /> : <IcoTipo t="prodotto" />}</span>
+                <span className="a-tx"><b>{x.titolo}</b></span>
+                <span className="p26-gn">{x.n.toLocaleString('it-IT')}</span>
+              </div>
+            ))}
+          </div>
+          <div className="a-card a-list">
+            <div className="a-ch"><h2>Pagine, categorie e marche</h2></div>
+            {topPagine.length === 0 && <div className="a-empty">Nessuna pagina guardata in questo periodo.</div>}
+            {topPagine.map((x) => (
+              <div key={x.k} className="a-row p26-grow">
+                <span className="p26-gimg ic"><IcoTipo t={x.tipo} /></span>
+                <span className="a-tx"><b>{x.titolo}</b><small>{NOMI_TIPO[x.tipo] || x.tipo}</small></span>
+                <span className="p26-gn">{x.n.toLocaleString('it-IT')}</span>
+              </div>
+            ))}
+          </div>
+          <div className="a-card a-list">
+            <div className="a-ch"><h2>Cosa cercano</h2></div>
+            {topRicerche.length === 0 && <div className="a-empty">Nessuna ricerca in questo periodo.</div>}
+            {topRicerche.map((x) => (
+              <div key={x.k} className="a-row p26-grow">
+                <span className="p26-gimg ic"><IcoTipo t="ricerca" /></span>
+                <span className="a-tx"><b>«{x.titolo}»</b></span>
+                <span className="p26-gn">{x.n.toLocaleString('it-IT')}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="a-tool" style={{ marginTop: 14 }}>
         <div className="a-seg2">
           {(Object.keys(PERIODI) as Periodo[]).map((x) => (
             <button key={x} type="button" className={per === x ? 'a-on' : ''} onClick={() => { setPer(x); setQuante(100); vib(5); }}>{x}</button>
           ))}
         </div>
-        <button type="button" className="a-btn a-gh a-sm" onClick={() => { setRows(null); load(); }}><Ic n="repeat" s={15} /> Aggiorna</button>
+        <button type="button" className="a-btn a-gh a-sm" onClick={() => { setRows(null); load(); caricaViste(); }}><Ic n="repeat" s={15} /> Aggiorna</button>
         <button type="button" className="a-btn a-gh a-sm" onClick={esporta} disabled={!elenco.length}><Ic n="download" s={15} /> Scarica Excel</button>
       </div>
 
@@ -218,7 +350,7 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
             <div className="a-ch"><h2>{elenco.length === 1 ? '1 visita' : `${elenco.length.toLocaleString('it-IT')} visite`} · {per}</h2></div>
             {elenco.length === 0 && !error && <div className="a-empty">{all.length ? 'Nessuna visita in questo periodo.' : 'Nessuna visita registrata ancora.'}</div>}
             {elenco.slice(0, quante).map((v) => (
-              <RigaVisita key={v.id} v={v} quando={dataOra(v.created_at)} icona={(n) => <IconaVisita nome={n} s={15} />} />
+              <RigaVisita key={v.id} v={v} quando={dataOra(v.created_at)} icona={(n) => <IconaVisita nome={n} s={15} />} viste={vistePerVisita.get(v.id)} />
             ))}
             {elenco.length > quante && (
               <div className="a-empty">

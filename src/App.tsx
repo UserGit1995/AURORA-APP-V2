@@ -34,6 +34,7 @@ import { Ic } from './nuova/Icona';
 import { NuovaChat } from './nuova/NuovaChat';
 import { NuovaConsegne, NuovaLegale, NuovaInstalla, NuovaConsenso } from './nuova/NuovaPagine';
 import { SkinLoader } from './skin/SkinLoader';
+import { registraVista } from './utils/trackVisit';
 // Il pannello admin (e le sue schermate) pesa parecchio (grafici, editor
 // immagini, gestione ordini/sottocategorie): lo carichiamo solo quando serve
 // davvero, così i clienti normali non lo scaricano mai. Il sito resta uguale,
@@ -124,6 +125,33 @@ export default function App() {
   useEffect(() => {
     if (!selectedProduct && !sharedProductId) clearSharedProductUrl();
   }, [selectedProduct, sharedProductId]);
+
+  // Visite: cosa guardano i clienti (pagine, categorie, marche, prodotti, ricerche)
+  useEffect(() => {
+    const NOMI: Record<string, string> = {
+      home: 'Home', categorie: 'Categorie', offerte: 'Offerte', novita: 'Novità', 'piu-venduti': 'Più venduti', ordini: 'I miei ordini',
+      preferiti: 'Preferiti', confronta: 'Confronta', personalizza: 'Personalizzazioni', privacy: 'Privacy', termini: 'Termini',
+      tracking: 'Stato ordine', chat: 'Chat', creatore: 'Creatore', consegne: 'Consegne', installa: 'Installa app',
+    };
+    registraVista({ tipo: 'pagina', titolo: NOMI[activeTab] || activeTab });
+  }, [activeTab]);
+  useEffect(() => {
+    if (!selectedCategoryId) return;
+    const c = categoriesList.find((x) => x.id === selectedCategoryId);
+    if (c) registraVista({ tipo: 'categoria', titolo: c.name });
+  }, [selectedCategoryId, categoriesList]);
+  useEffect(() => {
+    if (selectedBrandName) registraVista({ tipo: 'marca', titolo: selectedBrandName });
+  }, [selectedBrandName]);
+  useEffect(() => {
+    if (selectedProduct) registraVista({ tipo: 'prodotto', titolo: selectedProduct.name, prodottoId: selectedProduct.id, codice: selectedProduct.code || '' });
+  }, [selectedProduct]);
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 3) return;
+    const t = window.setTimeout(() => registraVista({ tipo: 'ricerca', titolo: q }), 1800);
+    return () => window.clearTimeout(t);
+  }, [searchQuery]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
 

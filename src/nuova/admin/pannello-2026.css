@@ -281,7 +281,7 @@
 .na.p26 .p26-mvista span{position:absolute;left:0;right:0;bottom:0;padding:10px 0 3px;font:600 10.5px Roboto,Arial,sans-serif;color:#fff;text-align:center;background:linear-gradient(0deg,rgba(0,0,0,.65),rgba(0,0,0,0))}
 
 /* ---- elenco visite: foto città, stemmi, bandiere e dati ---- */
-.na.p26 .p26-vis{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-top:1px solid rgba(11,26,46,.08)}
+.na.p26 .p26-vrow{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-top:1px solid rgba(11,26,46,.08)}
 .na.p26 .p26-vfoto{position:relative;width:68px;height:68px;flex:none;border-radius:14px;overflow:visible;background:linear-gradient(135deg,#5f7d95,#2c4a63);display:grid;place-items:center}
 .na.p26 .p26-vfoto>img:first-child{width:100%;height:100%;object-fit:cover;border-radius:14px;display:block}
 .na.p26 .p26-vfoto>img.band{object-fit:cover}
@@ -299,3 +299,17 @@
 .na.p26 .p26-vchips .c i{width:9px;height:9px;border-radius:5px;flex:none}
 .na.p26 .p26-vchips .c svg{flex:none}
 .na.p26 .p26-vchips .c.ip{font-variant-numeric:tabular-nums;opacity:.8}
+.na.p26 .p26-vseen{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px}
+.na.p26 .p26-vseen em{font-style:normal;font-size:11.5px;opacity:.7;margin-right:2px}
+.na.p26 .p26-vseen .s{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 4px;border-radius:13px;background:#fff;border:1px solid rgba(11,26,46,.1);font-size:11.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.na.p26 .p26-vseen .s svg{margin-left:4px}
+.na.p26 .p26-vseen .s img{width:20px;height:20px;border-radius:10px;object-fit:contain;background:#fff;flex:none}
+.na.p26 .p26-vseen .s.piu{padding:0 9px}
+.na.p26 .p26-guarda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:1100px){.na.p26 .p26-guarda{grid-template-columns:1fr}}
+.na.p26 .p26-grow{align-items:center}
+.na.p26 .p26-gimg{width:44px;height:44px;flex:none;border-radius:10px;background:#fff;border:1px solid rgba(11,26,46,.08);display:grid;place-items:center;overflow:hidden}
+.na.p26 .p26-gimg img{width:100%;height:100%;object-fit:contain}
+.na.p26 .p26-gimg.ic{background:rgba(76,184,239,.12)}
+.na.p26 .p26-gimg svg{width:20px;height:20px}
+.na.p26 .p26-gn{font:600 14px var(--display);flex:none}

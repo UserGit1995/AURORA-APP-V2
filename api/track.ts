@@ -104,6 +104,35 @@ export default async function handler(req: any, res: any) {
   }
   body = body || {};
 
+  const url0 = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || SUPABASE_FALLBACK_URL).replace(/\/+$/, '');
+  // pagina, categoria, marca, prodotto o ricerca vista dal visitatore
+  if (body.evento === 'vista') {
+    const tipi = ['pagina', 'categoria', 'marca', 'prodotto', 'ricerca'];
+    const vista = {
+      visitatore: cut(body.visitatore, 64),
+      tipo: tipi.includes(body.tipo) ? body.tipo : 'pagina',
+      titolo: cut(body.titolo, 200),
+      prodotto_id: cut(body.prodotto_id, 64) || null,
+      codice: cut(body.codice, 64) || null,
+      percorso: cut(body.percorso, 200),
+    };
+    if (!vista.titolo) {
+      res.status(200).json({ ok: true, skip: 'vuota' });
+      return;
+    }
+    try {
+      const r = await fetch(`${url0}/rest/v1/visite_pagine`, {
+        method: 'POST',
+        headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(vista),
+      });
+      res.status(r.ok ? 200 : 500).json({ ok: r.ok });
+    } catch {
+      res.status(500).json({ ok: false });
+    }
+    return;
+  }
+
   const ip = (h(req, 'x-real-ip') || h(req, 'x-forwarded-for').split(',')[0] || '').trim();
   const country = h(req, 'x-vercel-ip-country');
   const regCode = h(req, 'x-vercel-ip-country-region').toUpperCase();

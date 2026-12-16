@@ -38,3 +38,35 @@ export function installVisitTracker() {
     // il conteggio non deve mai disturbare il sito
   }
 }
+
+/**
+ * Registra cosa guarda il visitatore: pagine, categorie, marche, prodotti e ricerche.
+ * Stesse regole del conteggio visite (niente admin, niente prove in locale).
+ */
+export type Vista = { tipo: 'pagina' | 'categoria' | 'marca' | 'prodotto' | 'ricerca'; titolo: string; prodottoId?: string; codice?: string };
+let ultimaVista = '';
+export function registraVista(v: Vista) {
+  try {
+    if (typeof window === 'undefined') return;
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
+    if (localStorage.getItem(NO_TRACK) === '1') return;
+    const titolo = String(v.titolo || '').trim().slice(0, 200);
+    if (!titolo) return;
+    const chiave = v.tipo + '|' + titolo;
+    if (chiave === ultimaVista) return;
+    ultimaVista = chiave;
+    let id = localStorage.getItem(VISITOR);
+    if (!id) {
+      id = (crypto as any).randomUUID ? (crypto as any).randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+      localStorage.setItem(VISITOR, id as string);
+    }
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ evento: 'vista', visitatore: id, tipo: v.tipo, titolo, prodotto_id: v.prodottoId || '', codice: v.codice || '', percorso: location.pathname + location.search }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // il conteggio non deve mai disturbare il sito
+  }
+}

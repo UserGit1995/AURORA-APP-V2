@@ -736,6 +736,19 @@ export const P26Mappa: React.FC<{
   );
 };
 
+
+export const ICONA_TIPO: Record<string, string> = {
+  pagina: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  categoria: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  marca: 'M3.5 12.5l8-8h8v8l-8 8zM15.5 8.5h.01',
+  prodotto: 'M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2zM4 7.2l8 4.4 8-4.4M12 11.6v9.6',
+  ricerca: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20 20',
+};
+export const IcoTipo: React.FC<{ t: string }> = ({ t }) => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ flex: 'none' }}><path d={ICONA_TIPO[t] || ICONA_TIPO.pagina} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
+);
+export type VistaBreve = { tipo: string; titolo: string; img?: string };
+
 /* ---------------- singola visita: foto della città, stemmi, bandiera e tutti i dati ---------------- */
 export type VisitaRiga = VisitaLuogo & {
   pagina?: string | null;
@@ -754,7 +767,7 @@ const percorso = (u?: string | null) => {
     return u;
   }
 };
-export const RigaVisita: React.FC<{ v: VisitaRiga; quando: string; icona: (nome: string) => React.ReactNode }> = ({ v, quando, icona }) => {
+export const RigaVisita: React.FC<{ v: VisitaRiga; quando: string; icona: (nome: string) => React.ReactNode; viste?: VistaBreve[] }> = ({ v, quando, icona, viste }) => {
   const paese = v.paese || '';
   const it = paese === 'Italia';
   const iso = isoDi(paese);
@@ -776,7 +789,7 @@ export const RigaVisita: React.FC<{ v: VisitaRiga; quando: string; icona: (nome:
   const no = (k: string) => () => setKo((o) => ({ ...o, [k]: true }));
   const foto = cc.foto && !ko.f ? cc.foto : '';
   return (
-    <div className="p26-vis">
+    <div className="p26-vrow">
       <span className={foto ? 'p26-vfoto' : 'p26-vfoto vuota'}>
         {foto ? <img src={foto} alt="" loading="lazy" onError={no('f')} /> : flag && !ko.fl0 ? <img className="band" src={flag.replace('/w80/', '/w160/')} alt="" onError={no('fl0')} /> : icona(v.dispositivo || 'altro')}
         {stemma && !ko.s ? <img className="stemma" src={stemma} alt={`Stemma ${nome}`} loading="lazy" onError={no('s')} /> : stemmaReg && !ko.sr ? <img className="stemma" src={stemmaReg} alt={`Stemma ${nomeReg}`} loading="lazy" onError={no('sr')} /> : null}
@@ -800,6 +813,18 @@ export const RigaVisita: React.FC<{ v: VisitaRiga; quando: string; icona: (nome:
           {pag && <span className="c" title={v.pagina || ''}><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>{pag}</span>}
           {v.ip && <span className="c ip">IP {v.ip}</span>}
         </span>
+        {viste && viste.length > 0 && (
+          <span className="p26-vseen">
+            <em>Ha guardato</em>
+            {viste.slice(0, 14).map((x, i) => (
+              <span key={i} className={'s s-' + x.tipo}>
+                {x.tipo === 'prodotto' && x.img ? <img src={x.img} alt="" loading="lazy" /> : <IcoTipo t={x.tipo} />}
+                {x.tipo === 'ricerca' ? `«${x.titolo}»` : x.titolo}
+              </span>
+            ))}
+            {viste.length > 14 && <span className="s piu">+{viste.length - 14}</span>}
+          </span>
+        )}
       </span>
     </div>
   );
