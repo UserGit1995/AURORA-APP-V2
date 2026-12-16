@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconeRiga } from './iconeVisite';
+import { IconaVisita, IconeRiga } from './iconeVisite';
 import { Ic, vib } from '../Icona';
 import { getSupabase } from '../../services/supabase';
 import { segnaNonContare } from '../../utils/trackVisit';
-import { P26Mappa, P26KpiFoto, P26BarreSorgenti, P26Sorgenti, P26Luoghi, sorgente, SrcK } from './VisiteLuoghi';
+import { P26Mappa, P26KpiFoto, P26BarreSorgenti, P26Sorgenti, P26Luoghi, RigaVisita, sorgente, SrcK } from './VisiteLuoghi';
 
 /* Visite al sito: quante persone entrano, da dove (paese, regione, città) e con quale IP.
    La posizione viene dall'indirizzo IP: è la zona del gestore internet, non l'indirizzo di casa. */
@@ -218,13 +218,7 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
             <div className="a-ch"><h2>{elenco.length === 1 ? '1 visita' : `${elenco.length.toLocaleString('it-IT')} visite`} · {per}</h2></div>
             {elenco.length === 0 && !error && <div className="a-empty">{all.length ? 'Nessuna visita in questo periodo.' : 'Nessuna visita registrata ancora.'}</div>}
             {elenco.slice(0, quante).map((v) => (
-              <div key={v.id} className="a-row">
-                <span className="a-oav"><Ic n={v.dispositivo === 'Computer' ? 'grid' : 'phone'} s={18} /></span>
-                <span className="a-tx">
-                  <b>{[v.citta, v.provincia, v.regione, v.paese].filter(Boolean).join(', ') || 'Posizione sconosciuta'}</b>
-                  <small>{[dataOra(v.created_at), `IP ${v.ip || '—'}`, [v.dispositivo, v.sistema, v.browser].filter(Boolean).join(' '), sito(v.provenienza)].filter(Boolean).join(' · ')}</small>
-                </span>
-              </div>
+              <RigaVisita key={v.id} v={v} quando={dataOra(v.created_at)} icona={(n) => <IconaVisita nome={n} s={15} />} />
             ))}
             {elenco.length > quante && (
               <div className="a-empty">

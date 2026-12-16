@@ -735,3 +735,72 @@ export const P26Mappa: React.FC<{
     </div>
   );
 };
+
+/* ---------------- singola visita: foto della città, stemmi, bandiera e tutti i dati ---------------- */
+export type VisitaRiga = VisitaLuogo & {
+  pagina?: string | null;
+  dispositivo?: string | null;
+  sistema?: string | null;
+  browser?: string | null;
+  cap?: string | null;
+};
+const percorso = (u?: string | null) => {
+  if (!u) return '';
+  try {
+    const x = new URL(u, 'https://x.it');
+    const p = decodeURIComponent(x.pathname + (x.hash && x.hash.length > 1 ? x.hash : ''));
+    return p === '/' ? 'Home' : p;
+  } catch {
+    return u;
+  }
+};
+export const RigaVisita: React.FC<{ v: VisitaRiga; quando: string; icona: (nome: string) => React.ReactNode }> = ({ v, quando, icona }) => {
+  const paese = v.paese || '';
+  const it = paese === 'Italia';
+  const iso = isoDi(paese);
+  const lat = v.lat || 0, lon = v.lon || 0;
+  const cc = useCitta(v.citta && lat && lon ? v.citta : '', lat, lon);
+  const regIt = useImmagini(it && v.regione ? v.regione : '');
+  const regE = useEnt('P300', !it && iso && v.regione && v.regione.length <= 3 ? `${iso.toUpperCase()}-${v.regione.toUpperCase()}` : '');
+  const nome = cc.nome || v.citta || (v.regione || paese) || 'Posizione sconosciuta';
+  const nomeReg = it ? v.regione || '' : regE.nome || (v.regione && v.regione.length > 3 ? v.regione : '');
+  const sotto = [v.provincia && v.provincia !== v.citta ? v.provincia : '', nomeReg, paese].filter(Boolean).join(' · ');
+  const stemma = cc.stemma;
+  const stemmaReg = it ? regIt.stemma : regE.stemma || regE.bandiera;
+  const flag = bandierina(iso);
+  const src = SORGENTI.find((s) => s.k === sorgente(v.provenienza))!;
+  let sito = '';
+  try { sito = v.provenienza ? new URL(v.provenienza).host.replace(/^www\./, '') : ''; } catch { sito = v.provenienza || ''; }
+  const pag = percorso(v.pagina);
+  const [ko, setKo] = useState<Record<string, boolean>>({});
+  const no = (k: string) => () => setKo((o) => ({ ...o, [k]: true }));
+  const foto = cc.foto && !ko.f ? cc.foto : '';
+  return (
+    <div className="p26-vis">
+      <span className={foto ? 'p26-vfoto' : 'p26-vfoto vuota'}>
+        {foto ? <img src={foto} alt="" loading="lazy" onError={no('f')} /> : flag && !ko.fl0 ? <img className="band" src={flag.replace('/w80/', '/w160/')} alt="" onError={no('fl0')} /> : icona(v.dispositivo || 'altro')}
+        {stemma && !ko.s ? <img className="stemma" src={stemma} alt={`Stemma ${nome}`} loading="lazy" onError={no('s')} /> : stemmaReg && !ko.sr ? <img className="stemma" src={stemmaReg} alt={`Stemma ${nomeReg}`} loading="lazy" onError={no('sr')} /> : null}
+      </span>
+      <span className="p26-vtx">
+        <b>
+          {flag && !ko.fl && <img className="p26-vflag" src={flag} alt={`Bandiera ${paese}`} onError={no('fl')} />}
+          <span>{nome}</span>
+          {stemma && stemmaReg && !ko.sr2 ? <img className="p26-vreg" src={stemmaReg} alt={`Stemma ${nomeReg}`} loading="lazy" onError={no('sr2')} /> : null}
+        </b>
+        {sotto && <small>{sotto}{v.cap ? ` · CAP ${v.cap}` : ''}</small>}
+        <span className="p26-vchips">
+          <span className="c"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.2 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>{quando}</span>
+          {v.dispositivo && <span className="c">{icona(v.dispositivo)}{v.dispositivo}</span>}
+          {v.sistema && <span className="c">{icona(v.sistema)}{v.sistema}</span>}
+          {v.browser && <span className="c">{icona(v.browser)}{v.browser}</span>}
+          <span className="c">
+            {src.img ? <img src={src.img} alt="" /> : <i style={{ background: src.c }} />}
+            {src.k === 'al' && sito ? sito : src.n}
+          </span>
+          {pag && <span className="c" title={v.pagina || ''}><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>{pag}</span>}
+          {v.ip && <span className="c ip">IP {v.ip}</span>}
+        </span>
+      </span>
+    </div>
+  );
+};
