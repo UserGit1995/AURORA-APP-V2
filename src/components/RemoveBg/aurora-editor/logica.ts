@@ -448,6 +448,7 @@ const ICONE = {
   brush: ['Pennello', 'B', 'M20.3 2.3l1.4 1.4-8.6 9.1-1.9-1.9zM10.6 11.4l2 2-1.3 1.3-2-2zM8.6 13.3l2.1 2.1c-.2 2.6-2.2 4.7-5.2 5.1-1.2.2-2.5.1-3.5-.3 1.3-.7 1.9-1.8 2.1-3.1.4-2.4 2.1-3.8 4.5-3.8z', ''],
   pencil: ['Matita', 'B', 'M17 2.2l4.8 4.8L8.3 20.5 2.5 21.5l1-5.8zM5.2 16.3l-.6 3.1 3.1-.6z', ''],
   clone: ['Timbro clone', 'S', 'M9.5 2h5v3.2c0 .9-.5 1.6-1.2 2V11h5.2c1.1 0 2 .9 2 2v2.5H3.5V13c0-1.1.9-2 2-2h5.2V7.2c-.7-.4-1.2-1.1-1.2-2zM3.5 17h17v2.5h-17z', ''],
+  sbr: ['Pennello scontorno', 'K', 'M20.3 2.3l1.4 1.4-8.6 9.1-1.9-1.9zM10.6 11.4l2 2-1.3 1.3-2-2zM8.6 13.3l2.1 2.1c-.2 2.6-2.2 4.2-4.6 4.4-1.1.1-2.2-.1-3.1-.5 1.2-.7 1.7-1.7 1.9-2.9.3-2.2 1.3-3.3 3.7-3.1z', 'M14 17h7M17.5 13.5v7'],
   histb: ['Pennello storia', 'Y', 'M15.8 8.2l2.2 2.2-6.5 6.6-3 .8.8-3zM2.2 5.6l4.5-.3-1.4 4.2z', 'M5.2 7.6A8.3 8.3 0 1 1 6 17.6'],
   eraser: ['Gomma', 'E', 'M14.2 2.8l7 7-9.6 9.6H6.8l-4-4zM6.4 12.6l5 5 1-1-5-5z', 'M12.5 20.5h9'],
   magic: ['Gomma magica', 'E', 'M13.2 6.8l6 6-6.6 6.6H8.2l-3.4-3.4z', 'M15 1.5v4M13 3.5h4M20.2 4.5v3M18.7 6h3'],
@@ -467,7 +468,7 @@ const ICONE = {
   zoom: ['Zoom', 'Z', 'M14.1 16.4l2.3-2.3 6 6-2.3 2.3z', 'M10 3a6.6 6.6 0 1 0 0 13.2A6.6 6.6 0 1 0 10 3z'],
 };
 // gruppi come nella casella strumenti di Photoshop CS5 (due colonne)
-const GRUPPI = [['move'], ['mrect', 'mell'], ['lasso', 'lassoP'], ['wand'], ['auto'], ['crop'], ['eyedrop'], ['fix'], ['brush', 'pencil'], ['clone'], ['histb'], ['eraser', 'bgera', 'magic'], ['grad', 'bucket'], ['blurT', 'sharpT', 'smudge'], ['dodge', 'burn', 'sponge'], ['pen'], ['text'], ['shape'], ['hand', 'zoom']];
+const GRUPPI = [['move'], ['mrect', 'mell'], ['lasso', 'lassoP'], ['wand'], ['auto'], ['sbr'], ['crop'], ['eyedrop'], ['fix'], ['brush', 'pencil'], ['clone'], ['histb'], ['eraser', 'bgera', 'magic'], ['grad', 'bucket'], ['blurT', 'sharpT', 'smudge'], ['dodge', 'burn', 'sponge'], ['pen'], ['text'], ['shape'], ['hand', 'zoom']];
 const PUNTE = [['tondo', 'Rotondo'], ['quadro', 'Quadrato'], ['calli', 'Calligrafico'], ['gesso', 'Gesso'], ['spray', 'Spruzzo'], ['erba', 'Erba']];
 const PRESET_SF = [['pp-sf', 'Primo piano → sfondo'], ['pp-tr', 'Primo piano → trasparente'], ['nb', 'Nero → bianco'], ['spettro', 'Spettro'], ['arancio', 'Arancio, giallo, arancio'], ['cromo', 'Cromo']];
 const TIPI_SF = [['lin', 'Lineare'], ['rad', 'Radiale'], ['ang', 'Angolare'], ['rif', 'Riflessa'], ['rombo', 'Rombo']];
@@ -484,7 +485,7 @@ export class LogicaEditor extends React.Component {
       forma: 'rett', fFill: '#3875d7', fNoFill: false, fStr: '#000000', fSw: 0, fRad: 12, fLati: 5,
       dlgStili: false, styK: 'ombra', dlg: false, ren: '', menu: '', fly: -1,
       fg: '#000000', bg: '#ffffff', scelti: {},
-      punta: 'tondo', bSize: 30, bHard: 80, bOp: 100, bFlow: 100, fz: 50, gomma: 'pennello',
+      sbrModo: 'ripr', punta: 'tondo', bSize: 30, bHard: 80, bOp: 100, bFlow: 100, fz: 50, gomma: 'pennello',
       tol: 32, contig: true, campTutti: false, antiAlias: true, selMode: 'new', sfuma: 0, bgTol: 25,
       gTipo: 'lin', gPreset: 'pp-sf', gInv: false, gOp: 100, gFus: 'source-over',
       bkOp: 100, bkFus: 'source-over', cloneAll: true, cloneSet: false,
@@ -609,7 +610,48 @@ export class LogicaEditor extends React.Component {
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('pointerleave', () => { if (!this.attivo) this.ridisegnaOv(); });
     c.addEventListener('dblclick', (e) => this.doppio(e));
+    this.legaArea();
     if (this.livelli.length) { this.dimensiona(); this.disegna(); }
+  }
+  // zoom con due dita (pizzico) e spostamento; tocco fuori dalla foto = deseleziona
+  legaArea() {
+    const a = document.getElementById('psArea');
+    if (!a || a === this._area) return;
+    this._area = a; a.style.touchAction = 'none';
+    const dita = new Map();
+    const dist = () => { const [p, q] = [...dita.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
+    const mezzo = () => { const [p, q] = [...dita.values()]; return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; };
+    a.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (dita.size === 2 && this.livelli.length) {
+        e.stopPropagation(); e.preventDefault();
+        if (this.attivo || this.tr) { this.attivo = false; this.drag = null; this.tr = null; if (this.hist[this.hi]) this.applica(this.hist[this.hi]); }
+        const r = a.getBoundingClientRect(), m = mezzo();
+        this._pz = { d0: dist() || 1, z0: this.state.zoom, mx: m.x - r.left, my: m.y - r.top, sl: a.scrollLeft, st: a.scrollTop };
+      }
+    }, true);
+    a.addEventListener('pointermove', (e) => {
+      if (!dita.has(e.pointerId)) return;
+      dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const P = this._pz; if (!P || dita.size < 2) return;
+      e.stopPropagation(); e.preventDefault();
+      const r = a.getBoundingClientRect(), m = mezzo(), z = clamp(Math.round(P.z0 * dist() / P.d0), 10, 1600), k = z / P.z0;
+      const mx = m.x - r.left, my = m.y - r.top;
+      this.setState({ zoom: z }, () => { a.scrollLeft = (P.sl + P.mx) * k - mx; a.scrollTop = (P.st + P.my) * k - my; });
+    }, true);
+    const fine = (e) => {
+      if (!dita.has(e.pointerId)) return;
+      dita.delete(e.pointerId);
+      if (this._pz) { e.stopPropagation(); if (dita.size === 0) this._pz = null; }
+    };
+    a.addEventListener('pointerup', fine, true);
+    a.addEventListener('pointercancel', fine, true);
+    // tocco sullo sfondo grigio (fuori dalla foto) con selezione o bacchetta: deseleziona
+    a.addEventListener('pointerdown', (e) => {
+      if (this._pz || e.target === this.cv || e.target === this.ov) return;
+      if (['mrect', 'mell', 'lasso', 'lassoP', 'wand'].includes(this.state.tool) && this.sel) this.selNessuna();
+    });
   }
   carica(url, nome, codice) {
     loadImage(url).then((img) => {
@@ -981,7 +1023,7 @@ export class LogicaEditor extends React.Component {
   }
   // cerchio del pennello sotto il dito/mouse
   anello(g, p, sc) {
-    const s = this.state, pen = ['brush', 'pencil', 'clone', 'histb', 'eraser', 'bgera', 'blurT', 'sharpT', 'smudge', 'dodge', 'burn', 'sponge'].includes(s.tool);
+    const s = this.state, pen = ['brush', 'pencil', 'clone', 'histb', 'sbr', 'eraser', 'bgera', 'blurT', 'sharpT', 'smudge', 'dodge', 'burn', 'sponge'].includes(s.tool);
     const dim = s.tool === 'fix' ? s.size : pen ? s.bSize : 0; if (!dim) return;
     const r = dim / 2;
     g.save(); g.lineWidth = Math.max(1, sc);
@@ -1048,7 +1090,7 @@ export class LogicaEditor extends React.Component {
     }
     if (this.poly) { this.poly.cur = p; this.ridisegnaOv(); return; }
     if (t === 'fix' && this.attivo) { const q = this.loc(p); this.segnaRipara(this.last, q, q.sc); this.last = q; this.ovPts.push(p); this.ovRipara(p); return; }
-    if (['brush', 'pencil', 'clone', 'histb', 'eraser', 'bgera', 'blurT', 'sharpT', 'smudge', 'dodge', 'burn', 'sponge', 'fix'].includes(t)) this.cursore(p);
+    if (['brush', 'pencil', 'clone', 'histb', 'sbr', 'eraser', 'bgera', 'blurT', 'sharpT', 'smudge', 'dodge', 'burn', 'sponge', 'fix'].includes(t)) this.cursore(p);
   }
   su() {
     if (this.tr) { this.attivo = false; this.fineTratto(); return; }
@@ -1300,7 +1342,9 @@ export class LogicaEditor extends React.Component {
       for (const X of ['orig', 'cut']) { const g = ricomincia(X); g.globalAlpha = T.op; g.drawImage(col, x0, y0); g.globalAlpha = 1; }
     } else if (tl === 'eraser') {
       const g = ricomincia('cut'); g.save(); g.globalAlpha = T.op; g.globalCompositeOperation = 'destination-out'; g.drawImage(M, x0, y0); g.restore();
-    } else if (tl === 'histb') {
+    } else if (tl === 'sbr' && this.state.sbrModo === 'canc') {
+      const g = ricomincia('cut'); g.save(); g.globalCompositeOperation = 'destination-out'; g.drawImage(M, x0, y0); g.restore();
+    } else if (tl === 'histb' || tl === 'sbr') {
       const g = ricomincia('cut'); g.globalAlpha = T.op; g.drawImage(ritaglio(T.base.orig), x0, y0); g.globalAlpha = 1;
     } else {
       for (const X of ['orig', 'cut']) { const g = ricomincia(X); g.save(); g.globalAlpha = T.op; g.globalCompositeOperation = tl === 'clone' ? 'source-over' : 'source-atop'; g.drawImage(ritaglio(T.E[X]), x0, y0); g.restore(); }
@@ -1309,7 +1353,7 @@ export class LogicaEditor extends React.Component {
   }
   fineTratto() {
     const T = this.tr; this.tr = null; if (!T) return;
-    const nomi = { brush: 'Pennello', pencil: 'Matita', clone: 'Timbro clone', histb: 'Pennello storia', eraser: 'Gomma', bgera: 'Gomma per sfondo', blurT: 'Sfoca', sharpT: 'Nitidezza', smudge: 'Sfumino', dodge: 'Scherma', burn: 'Brucia', sponge: 'Spugna' };
+    const nomi = { brush: 'Pennello', pencil: 'Matita', clone: 'Timbro clone', histb: 'Pennello storia', sbr: 'Pennello scontorno', eraser: 'Gomma', bgera: 'Gomma per sfondo', blurT: 'Sfoca', sharpT: 'Nitidezza', smudge: 'Sfumino', dodge: 'Scherma', burn: 'Brucia', sponge: 'Spugna' };
     this.lim = null; this.salvaStoria(nomi[T.tool] || 'Pennello'); this.disegna();
   }
 
@@ -2222,6 +2266,7 @@ export class LogicaEditor extends React.Component {
       case 'pencil': dim(); op(); break;
       case 'clone': punta(); dim(); dur(); op(); flu(); add('cloneAll', 'Allineato', 'chk'); btn('Imposta origine', () => { this.setState({ cloneSet: true }); this.avviso('Tocca la foto nel punto da copiare.'); }, s.cloneSet); break;
       case 'histb': punta(); dim(); dur(); op(); flu(); break;
+      case 'sbr': add('sbrModo', 'Modo', 'seg', { opts: [['ripr', 'Ripristina'], ['canc', 'Cancella']] }); dim(); dur(); break;
       case 'eraser': punta(); dim(); dur(); op(); flu(); break;
       case 'bgera': dim(); dur(); add('bgTol', 'Tolleranza', 'num', { min: 1, max: 100, u: '%' }); add('bgCamp', 'Campionamento', 'seg', { opts: [['cont', 'Continuo'], ['una', 'Una volta']] }); break;
       case 'magic': add('tol', 'Tolleranza', 'num', { min: 0, max: 255 }); add('bkOp', 'Opacità', 'num', { min: 1, max: 100, u: '%' }); add('contig', 'Contiguo', 'chk'); add('antiAlias', 'Anti-alias', 'chk'); break;
@@ -2270,7 +2315,7 @@ export class LogicaEditor extends React.Component {
       wand: 'Tocca un colore: seleziono la zona di quel colore.', crop: 'Trascina per scegliere l’area da tenere; trascina dentro per spostarla; Invio o doppio clic per applicare.',
       eyedrop: 'Tocca la foto per prendere un colore (Alt = colore di sfondo).', fix: 'Un click ripristina tutta la foto. Per macchie o pezzi rovinati passa il dito sopra: li ricostruisco.',
       brush: 'Dipingi con il colore di primo piano. [ e ] cambiano la dimensione.', pencil: 'Disegna linee nette, senza bordi morbidi.',
-      clone: 'Alt+clic (o «Imposta origine») sul punto da copiare, poi dipingi dove vuoi la copia.', histb: 'Dipingi per riportare la foto com’era all’inizio.',
+      clone: 'Alt+clic (o «Imposta origine») sul punto da copiare, poi dipingi dove vuoi la copia.', histb: 'Dipingi per riportare la foto com’era all’inizio.', sbr: 'Ripristina: riporta le parti del prodotto tolte per errore. Cancella: togli lo sfondo rimasto. Con una selezione attiva lavora solo dentro la selezione.',
       eraser: 'Cancella i pixel del livello (diventano trasparenti).', bgera: 'Cancella solo i colori simili a quello sotto il centro del pennello: ideale per scontornare.', magic: 'Tocca un colore: lo cancello tutto in un colpo.',
       grad: 'Trascina per disegnare la sfumatura (Maiusc = 45°).', bucket: 'Tocca per riempire col colore di primo piano le zone di colore simile.',
       blurT: 'Dipingi per sfocare.', sharpT: 'Dipingi per rendere più nitido.', smudge: 'Trascina per spalmare i colori come con un dito.',
