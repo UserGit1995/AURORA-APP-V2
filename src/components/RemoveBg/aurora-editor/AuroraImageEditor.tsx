@@ -124,7 +124,8 @@ class EditorInterno extends LogicaEditor {
 <div style={css("position: absolute; top: 6px; left: 6px; height: 20px; padding: 0 8px; background: linear-gradient(180deg, #f2f2f2, #d8d8d8); border: 1px solid #8c8c8c; font-size: 11px; display: flex; align-items: center; color: #000000; max-width: calc(100% - 30px); white-space: nowrap; overflow: hidden")}>{v.toolName}</div>
 </div>
 </div>
-<div style={css("flex: none; height: 132px; box-sizing: border-box; overflow-y: auto; background: linear-gradient(180deg, #e7e7e7, #cdcdcd); border-top: 1px solid #9c9c9c; padding: 7px 8px; display: flex; flex-direction: column; gap: 6px")}>
+<div className="cs-grab" role="button" aria-label={v.optChiuso ? "Mostra opzioni strumento" : "Nascondi opzioni strumento"} onPointerDown={v.grabOpt.down} onPointerUp={v.grabOpt.up}><span></span></div>
+<div style={css("flex: none; height: 132px; box-sizing: border-box; overflow-y: auto; background: linear-gradient(180deg, #e7e7e7, #cdcdcd); padding: 7px 8px; display: flex; flex-direction: column; gap: 6px" + (v.optChiuso ? "; display: none" : ""))}>
 {v.isMove ? (<>
 <div style={css("display: flex; flex-direction: column; gap: 5px")}>
 <div className="cs-row" style={css("flex-wrap: wrap")}>
@@ -214,7 +215,8 @@ class EditorInterno extends LogicaEditor {
 </>) : null}
 <p style={css("margin: 0; font-size: 11px; color: #333333; line-height: 1.35")}>{v.hint}</p>
 </div>
-<div style={css("height: 236px; flex: none; background: #d6d6d6; border-top: 1px solid #9c9c9c; display: flex; flex-direction: column")}>
+<div className="cs-grab" role="button" aria-label={v.panChiuso ? "Mostra pannelli" : "Nascondi pannelli"} onPointerDown={v.grabPan.down} onPointerUp={v.grabPan.up}><span></span></div>
+<div style={css("height: 236px; flex: none; background: #d6d6d6; display: flex; flex-direction: column" + (v.panChiuso ? "; display: none" : ""))}>
 <div style={css("height: 30px; flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 0 6px; border-bottom: 1px solid #8c8c8c; background: linear-gradient(180deg, #c9c9c9, #b4b4b4)")}>
 <button className={v.tLivelli} onClick={v.tabLivelli} style={css("margin-bottom: -1px")}>Livelli</button>
 <button className={v.tStoria} onClick={v.tabStoria} style={css("margin-bottom: -1px")}>Storia</button>

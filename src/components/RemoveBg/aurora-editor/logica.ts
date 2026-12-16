@@ -613,6 +613,17 @@ export class LogicaEditor extends React.Component {
     this.legaArea();
     if (this.livelli.length) { this.dimensiona(); this.disegna(); }
   }
+  // lineetta per abbassare/alzare le finestre: tocco = apri/chiudi, trascina giù = chiudi, su = apri
+  maniglia(k) {
+    if (!this._man) this._man = {};
+    if (this._man[k]) return this._man[k];
+    const imposta = (v) => { if (!!this.state[k] === v) return; this.setState({ [k]: v }, () => setTimeout(() => { this.adatta(); this.disegna(); }, 30)); };
+    this._man[k] = {
+      down: (e) => { this._manY = e.clientY; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} },
+      up: (e) => { const dy = e.clientY - (this._manY ?? e.clientY); this._manY = null; if (dy > 12) imposta(true); else if (dy < -12) imposta(false); else imposta(!this.state[k]); },
+    };
+    return this._man[k];
+  }
   // zoom con due dita (pizzico) e spostamento; tocco fuori dalla foto = deseleziona
   legaArea() {
     const a = document.getElementById('psArea');
@@ -2343,6 +2354,7 @@ export class LogicaEditor extends React.Component {
       titolo: s.titolo, sottotitolo: (s.codice ? s.codice + ' @ ' : '') + Math.round(s.fit * s.zoom) + '% (' + (l ? l.nome : '') + ', RGB/8)' + (this.sel ? ' · selezione attiva' : ''),
       undo: () => this.annulla(), redo: () => this.ripeti(),
       undoOp: this.hi > 0 ? '' : 'opacity: .4;', redoOp: this.hi < this.hist.length - 1 ? '' : 'opacity: .4;',
+      optChiuso: !!s.optChiuso, panChiuso: !!s.panChiuso, grabOpt: this.maniglia('optChiuso'), grabPan: this.maniglia('panChiuso'),
       salva: () => this.salva(), msg: s.msg, salvaLabel: this.props.onSave ? (this.props.saveLabel || 'Salva') : 'Salva',
       showClose: !!this.props.onClose, chiudi: () => this.props.onClose && this.props.onClose(),
       vuoto: !s.iw && !s.boot, vuotoTit: this.props.product ? 'Nessuna foto per «' + this.props.product.name + '»' : 'Carica una foto da modificare',
