@@ -24,7 +24,8 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 /**
  * Prepara l'immagine finale per il prodotto:
  *  - la riduce a max 1200 px sul lato lungo (come le foto caricate dall'admin);
- *  - PNG se deve restare trasparente, altrimenti JPEG (più leggero);
+ *  - WebP se deve restare trasparente (più leggero del PNG; se il browser non sa
+ *    crearlo, come Safari su iPhone, resta PNG), altrimenti JPEG;
  *  - se il cloud Supabase è collegato la carica sullo Storage e restituisce il link,
  *    altrimenti (o se il caricamento fallisce) la restituisce incorporata (base64),
  *    esattamente come fa già il caricamento foto dal PC.
@@ -34,9 +35,25 @@ export async function canvasToStoredImage(
   opts: { transparent: boolean; key: string; maxDim?: number }
 ): Promise<StoredImage> {
   const fitted = fitCanvas(canvas, opts.maxDim ?? PRODUCT_IMAGE_MAX_DIM);
-  const type = opts.transparent ? 'image/png' : 'image/jpeg';
-  const ext = opts.transparent ? 'png' : 'jpg';
-  const blob = await canvasToBlob(fitted, type, 0.92);
+  let blob: Blob;
+  let type: string;
+  let ext: string;
+  if (opts.transparent) {
+    const webp = await canvasToBlob(fitted, 'image/webp', 0.9).catch(() => null);
+    if (webp && webp.type === 'image/webp') {
+      blob = webp;
+      type = 'image/webp';
+      ext = 'webp';
+    } else {
+      blob = await canvasToBlob(fitted, 'image/png', 0.92);
+      type = 'image/png';
+      ext = 'png';
+    }
+  } else {
+    blob = await canvasToBlob(fitted, 'image/jpeg', 0.92);
+    type = 'image/jpeg';
+    ext = 'jpg';
+  }
 
   const sb = getSupabase();
   if (sb) {

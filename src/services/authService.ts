@@ -224,7 +224,48 @@ export async function getCurrentSessionUser(): Promise<UserProfile | null> {
   const user = data.session?.user;
   if (!user || !user.email) return null;
   const admin = await isRealAdmin(user.id);
-  return buildProfile(user.id, user.email, admin);
+  const meta = (user.user_metadata || {}) as Record<string, unknown>;
+  const nomeGoogle = String(meta.full_name || meta.name || '').trim();
+  let tipo: 'privato' | 'attivita' | undefined;
+  try {
+    const t = localStorage.getItem('aurora_google_tipo');
+    if (t === 'privato' || t === 'attivita') tipo = t;
+    localStorage.removeItem('aurora_google_tipo');
+  } catch {
+    /* niente */
+  }
+  const extra: Partial<StoredAccount> = {};
+  if (nomeGoogle) extra.name = nomeGoogle;
+  if (tipo) extra.customerType = tipo;
+  return buildProfile(user.id, user.email, admin, extra);
+}
+
+/**
+ * Accedi / registrati con Google: apre la pagina di Google e poi torna nell'app già loggato.
+ * Funziona solo dopo aver attivato il provider Google su Supabase (vedi istruzioni).
+ */
+export async function signInWithGoogle(tipo?: 'privato' | 'attivita'): Promise<{ success: boolean; error?: string }> {
+  const sb = getSupabase();
+  if (!sb) return { success: false, error: 'Servizio di accesso non disponibile: riprova più tardi.' };
+  try {
+    if (tipo) localStorage.setItem('aurora_google_tipo', tipo);
+  } catch {
+    /* niente */
+  }
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin + window.location.pathname,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  if (error) {
+    if (/not enabled|unsupported provider/i.test(error.message)) {
+      return { success: false, error: 'L’accesso con Google non è ancora attivo. Usa email e password.' };
+    }
+    return { success: false, error: 'Accesso con Google non riuscito: ' + error.message };
+  }
+  return { success: true };
 }
 
 export async function signOutUser(): Promise<void> {

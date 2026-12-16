@@ -25,6 +25,7 @@ import {
   getSupabase
 } from '../services/supabase';
 import { applyFlashOffers, flashLiveKey, stripFlashFields } from '../utils/flashOffers';
+import { getCurrentSessionUser } from '../services/authService';
 
 interface AdminContextType {
   currentUser: UserProfile | null;
@@ -375,6 +376,17 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     sb.auth.getSession().then(({ data }) => { if (!data.session) dropStaleAdmin(); }).catch(() => {});
     const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) dropStaleAdmin();
+      // rientro da "Accedi con Google": entra nell'app con l'account Google
+      const provider = (session?.user?.app_metadata as { provider?: string } | undefined)?.provider;
+      if (session && provider === 'google' && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+        const id = session.user.id;
+        setTimeout(() => {
+          getCurrentSessionUser().then((u) => {
+            if (!u || u.id !== id) return;
+            setCurrentUser((prev) => (prev && prev.id === id ? prev : u));
+          });
+        }, 0);
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
