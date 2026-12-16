@@ -610,7 +610,16 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
           <div
             className={activeTab === 'removebg' ? 'flex flex-col shrink-0 md:overflow-hidden md:h-[calc(100vh-11rem)]' : 'hidden'}
           >
-            <RemoveBgStudio initialProductId={removeBgProductId} openToken={removeBgToken} />
+            <RemoveBgStudio
+              initialProductId={removeBgProductId}
+              openToken={removeBgToken}
+              fullscreen
+              visible={activeTab === 'removebg'}
+              onExit={() => {
+                if (nuova) window.dispatchEvent(new CustomEvent('aurora-esci-editor'));
+                else setActiveTab('overview');
+              }}
+            />
           </div>
         )}
 

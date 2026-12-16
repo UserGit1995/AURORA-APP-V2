@@ -315,6 +315,14 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
     if (tabGroup && tabGroup.items.length > 1) setLista(tabGroup.id);
     else { setLista(null); go('overview'); }
   };
+  // X dell'editor immagini (a tutto schermo): torna indietro come la freccia
+  const back26Ref = useRef(back26);
+  back26Ref.current = back26;
+  useEffect(() => {
+    const esci = () => back26Ref.current();
+    window.addEventListener('aurora-esci-editor', esci);
+    return () => window.removeEventListener('aurora-esci-editor', esci);
+  }, []);
   const isHome26 = !lista && p.activeTab === 'overview';
   const item26 = p26ItemOf(p.activeTab as P26Tab);
   const crumb26 = isHome26 || listGroup ? 'Pannello di gestione' : tabGroup && tabGroup.items.length > 1 ? tabGroup.label : 'Pannello di gestione';

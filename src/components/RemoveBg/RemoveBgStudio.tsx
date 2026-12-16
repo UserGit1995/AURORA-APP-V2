@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, AlertTriangle, X } from './icone';
 import { useAdmin } from '../../context/AdminContext';
 import { hasRealImage } from '../../utils/bgRemoval/productImage';
@@ -26,6 +27,12 @@ interface RemoveBgStudioProps {
   allowBatch?: boolean;
   /** Altezza del contenitore. Default: riempie lo spazio disponibile. */
   className?: string;
+  /** Editor a tutto schermo, sopra a tutto, con la X per uscire */
+  fullscreen?: boolean;
+  /** Solo a tutto schermo: false = nascosto ma resta aperto (non perde il lavoro) */
+  visible?: boolean;
+  /** Cosa fare quando si preme la X */
+  onExit?: () => void;
 }
 
 type Mode = 'single' | 'batch';
@@ -39,6 +46,9 @@ export const RemoveBgStudio: React.FC<RemoveBgStudioProps> = ({
   onApplyImage,
   allowBatch = true,
   className = 'flex-1 min-h-0',
+  fullscreen = false,
+  visible = true,
+  onExit,
 }) => {
   const { productsList, updateProduct } = useAdmin();
 
@@ -169,11 +179,32 @@ export const RemoveBgStudio: React.FC<RemoveBgStudioProps> = ({
 
   const alreadyQueued = new Set<string>();
 
-  return (
-    <div className={`relative flex flex-col bg-transparent text-slate-100 ${className}`}>
+  // a tutto schermo: blocca lo scorrimento della pagina sotto
+  const aperto = fullscreen && visible;
+  useEffect(() => {
+    if (!aperto) return;
+    const prima = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prima;
+    };
+  }, [aperto]);
+
+  const esci = onExit
+    ? () => {
+        if (unsaved && !window.confirm('Hai modifiche non salvate sulla foto. Vuoi uscire lo stesso?')) return;
+        onExit();
+      }
+    : undefined;
+
+  const contenuto = (
+    <div
+      className={fullscreen ? 'fixed inset-0 z-[1000] flex flex-col text-slate-100' : `relative flex flex-col bg-transparent text-slate-100 ${className}`}
+      style={fullscreen ? { height: '100dvh', background: '#e4e4e4', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', display: visible ? undefined : 'none' } : undefined}
+    >
 
       {mode === 'single' || !allowBatch ? (
-        <div style={{ height: 'max(600px, calc(100vh - 140px))' }}>
+        <div style={fullscreen ? { flex: 1, minHeight: 0 } : { height: 'max(600px, calc(100vh - 140px))' }}>
         <AuroraImageEditor
           request={request}
           product={product}
@@ -183,7 +214,26 @@ export const RemoveBgStudio: React.FC<RemoveBgStudioProps> = ({
           onUnsavedChange={setUnsaved}
           notify={notify}
           onBatch={allowBatch ? () => switchMode('batch') : undefined}
+          onClose={esci}
         />
+        </div>
+      ) : fullscreen ? (
+        <div className="flex-1 min-h-0 flex flex-col bg-[#0b1220]">
+          <div className="h-12 shrink-0 px-3 flex items-center justify-end border-b border-[#1f3a5c]">
+            {esci && (
+              <button type="button" onClick={esci} aria-label="Chiudi" className="w-9 h-9 rounded-full grid place-items-center text-slate-200 hover:bg-white/10">
+                <X className="w-5 h-5" />
+              </button>
+            )}
+          </div>
+          <div className="flex-1 min-h-0 overflow-auto p-3">
+            <BatchEditor
+              notify={notify}
+              onPickFromCatalog={() => setPicker('batch')}
+              incoming={incoming}
+              modeSwitcher={modeSwitcher}
+            />
+          </div>
         </div>
       ) : (
         <BatchEditor
@@ -240,4 +290,6 @@ export const RemoveBgStudio: React.FC<RemoveBgStudioProps> = ({
       )}
     </div>
   );
+
+  return fullscreen ? createPortal(contenuto, document.body) : contenuto;
 };
