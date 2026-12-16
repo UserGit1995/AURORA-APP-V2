@@ -3,6 +3,7 @@ import { adminListChats, ChatConversation } from '../../../services/chat';
 import { Ic, Bi, vib } from '../../Icona';
 import { CLIENTE_VUOTO, Cliente, nomeCliente, numeroWa, remove, save, soloCifre, useArchivio } from './store';
 import { Count, F, Group, Sel, Sheet, iniziali } from './ui';
+import { fileToAvatar, salvaAvatarAdmin } from '../../../utils/avatarImage';
 
 /* Portafoglio clienti: rubrica con salvataggio da chat, da WhatsApp (contatto condiviso) e dalla rubrica del telefono. */
 
@@ -178,7 +179,7 @@ export const ClientiView: React.FC<{ toast: (t: string) => void; nuovoDaChat?: {
         {ready && list.length === 0 && <div className="a-empty">{rows.length ? 'Nessun cliente trovato.' : 'La rubrica è vuota: aggiungi il primo cliente.'}</div>}
         {list.map((c, i) => (
           <div key={c.id} className="a-row a-crow" style={{ animationDelay: `${Math.min(i, 12) * 22}ms` }} role="button" tabIndex={0} onClick={() => setEdit(c)} onKeyDown={(e) => e.key === 'Enter' && setEdit(c)}>
-            <span className="a-oav">{iniziali(nomeCliente(c))}</span>
+            <span className="a-oav">{c.logo ? <img src={c.logo} alt="" loading="lazy" /> : iniziali(nomeCliente(c))}</span>
             <span className="a-tx">
               <b>{nomeCliente(c)}</b>
               <small>{[c.comune, c.telefono, c.piva && `P.IVA ${c.piva}`].filter(Boolean).join(' · ') || 'Dati da completare'}</small>
@@ -228,8 +229,24 @@ export const ClienteSheet: React.FC<{ c: Partial<Cliente>; onClose: () => void; 
 }) => {
   const [c, setC] = useState<Partial<Cliente>>({ ...CLIENTE_VUOTO, ...start });
   const [busy, setBusy] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const logoRef = useRef<HTMLInputElement>(null);
   const set = (k: keyof Cliente) => (v: string) => setC((x) => ({ ...x, [k]: v }));
   const az = c.tipoSoggetto !== 'privato';
+
+  const scegliLogo = async (f: File | undefined) => {
+    if (!f) return;
+    setLogoBusy(true);
+    try {
+      const img = await fileToAvatar(f, 320);
+      const url = await salvaAvatarAdmin(img, 'clienti', start.id || nomeCliente(c as Cliente) || 'cliente');
+      setC((x) => ({ ...x, logo: url }));
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setLogoBusy(false);
+    }
+  };
 
   const salva = async () => {
     if (!nomeCliente(c as Cliente).trim()) return toast(az ? 'Scrivi la ragione sociale' : 'Scrivi nome e cognome');
@@ -261,6 +278,7 @@ export const ClienteSheet: React.FC<{ c: Partial<Cliente>; onClose: () => void; 
     <Sheet
       title={start.id ? 'Scheda cliente' : 'Nuovo cliente'}
       onClose={onClose}
+      className="a-pd"
       footer={
         <>
           {start.id ? <button type="button" className="a-btn a-gh a-del" onClick={elimina} aria-label="Elimina"><Ic n="x" s={16} /></button> : null}
@@ -279,6 +297,20 @@ export const ClienteSheet: React.FC<{ c: Partial<Cliente>; onClose: () => void; 
       <div className="a-seg2 a-segfull">
         <button type="button" className={az ? 'a-on' : ''} onClick={() => setC((x) => ({ ...x, tipoSoggetto: 'azienda' }))}>Azienda</button>
         <button type="button" className={!az ? 'a-on' : ''} onClick={() => setC((x) => ({ ...x, tipoSoggetto: 'privato' }))}>Privato</button>
+      </div>
+      <div className="a-logo-ed">
+        <button type="button" className="a-logo-av" onClick={() => logoRef.current?.click()} aria-label="Scegli logo o foto insegna">
+          {c.logo ? <img src={c.logo} alt="" /> : <span>{iniziali(nomeCliente(c as Cliente) || '?')}</span>}
+        </button>
+        <div className="a-logo-tx">
+          <b>Logo o insegna</b>
+          <small>{logoBusy ? 'Preparo l’immagine…' : 'Diventa l’avatar del cliente nella rubrica.'}</small>
+          <div className="a-logo-btns">
+            <button type="button" className="a-btn a-gh a-sm" disabled={logoBusy} onClick={() => logoRef.current?.click()}>{c.logo ? 'Cambia immagine' : 'Carica immagine'}</button>
+            {c.logo ? <button type="button" className="a-btn a-gh a-sm" onClick={() => setC((x) => ({ ...x, logo: '' }))}>Togli</button> : null}
+          </div>
+        </div>
+        <input ref={logoRef} type="file" accept="image/*" hidden onChange={(e) => { scegliLogo(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       <Group title="Anagrafica">
         {az ? <F label="Ragione sociale" value={c.ragioneSociale || ''} onChange={set('ragioneSociale')} /> : null}
@@ -301,7 +333,8 @@ export const ClienteSheet: React.FC<{ c: Partial<Cliente>; onClose: () => void; 
           <F label="PEC" value={c.pec || ''} onChange={set('pec')} type="email" />
         </div>
       </Group>
-      <Group title="Indirizzo">
+      <Group title="Indirizzo dell'attività">
+        <F label="Zona / Quartiere" value={c.zona || ''} onChange={set('zona')} placeholder="Es. Prati, Tuscolano, centro commerciale…" />
         <div className="a-two a-two-wide">
           <F label="Via / Piazza" value={c.indirizzo || ''} onChange={set('indirizzo')} />
           <F label="Civico" value={c.civico || ''} onChange={set('civico')} />

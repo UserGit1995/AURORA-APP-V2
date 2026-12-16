@@ -363,6 +363,7 @@ html.ng-on,.ng,.n-ov{
 .n-dacc{flex:none;display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:linear-gradient(135deg,rgba(92,196,245,.22),rgba(44,150,216,.1));border:1px solid rgba(76,184,239,.35)!important;margin-bottom:10px;text-align:left;width:100%;color:#fff}
 .n-dacc .out{margin-left:auto;width:36px;height:36px;border-radius:18px;display:grid;place-items:center;color:#fda4af}
 .n-av{width:40px;height:40px;border-radius:20px;background:linear-gradient(135deg,#5cc4f5,#2c96d8);color:var(--ink);display:grid;place-items:center;flex:none;font:700 13px var(--display)}
+.n-av{overflow:hidden}.n-av img{width:100%;height:100%;object-fit:cover;display:block}
 .n-dacc b{display:block;font:600 14px var(--display)}.n-dacc small{font-size:11.5px;color:#9fb4ca}
 .n-dadmin{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4)!important;color:#fde68a;font:600 13px var(--display);margin-bottom:10px;width:100%;text-align:left}
 .n-dnav{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px 8px;-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}

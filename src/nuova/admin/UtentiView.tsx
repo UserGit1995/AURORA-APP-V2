@@ -116,7 +116,7 @@ export const UtentiView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
               onClick={() => setOpen(u)}
               onKeyDown={(e) => e.key === 'Enter' && setOpen(u)}
             >
-              <span className="a-oav">{iniziali(nomeUtente(u))}</span>
+              <span className="a-oav">{u.avatarUrl ? <img src={u.avatarUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : iniziali(nomeUtente(u))}</span>
               <span className="a-tx">
                 <b>{nomeUtente(u)}</b>
                 <small>
@@ -188,6 +188,7 @@ const UtenteSheet: React.FC<{
       cap: u.postalCode,
       provincia: u.province,
       note: `Registrato nell'app il ${data(u.registeredAt)}`,
+      logo: u.avatarUrl || '',
       fonte: 'app',
     };
   };

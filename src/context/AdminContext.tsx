@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { UserProfile, SystemSettings, Product, Order, Category, Subcategory } from '../types';
 import { PRODUCTS as DEMO_PRODUCTS, INITIAL_ORDERS as DEMO_ORDERS, CATEGORIES as DEMO_CATEGORIES } from '../data/catalog';
 import { submitOrder, SubmitResult } from '../services/orderSubmit';
-import { consumeBenefits, mergeDbProfile, syncMyProfile } from '../services/users';
+import { consumeBenefits, loadMyAvatar, loadMyCover, mergeDbProfile, saveMyAvatar, saveMyCover, syncMyProfile } from '../services/users';
 import { 
   isSupabaseConfigured, 
   fetchSupabaseProducts, 
@@ -43,6 +43,10 @@ interface AdminContextType {
   loginAsAdmin: (customAdmin?: Partial<UserProfile>) => void;
   loginAsUser: (userData: UserProfile) => void;
   logout: () => void;
+  /** cambia (o toglie, con '') la foto profilo del cliente loggato */
+  setMyAvatar: (url: string) => Promise<void>;
+  /** cambia (o toglie, con '') la copertina del profilo del cliente loggato */
+  setMyCover: (url: string) => Promise<void>;
   toggleAdminMode: () => void;
   
   // Master Editable Data States
@@ -397,6 +401,36 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [currentUser?.id, isAdmin]);
 
+  // Foto profilo del cliente: quella salvata nel database o, se manca, quella di Google
+  useEffect(() => {
+    if (!currentUser || isAdmin) return;
+    let alive = true;
+    const id = currentUser.id;
+    loadMyAvatar(id).then((url) => {
+      if (!alive || !url) return;
+      setCurrentUser((prev) => (prev && prev.id === id && prev.avatarUrl !== url ? { ...prev, avatarUrl: url } : prev));
+    });
+    loadMyCover(id).then((url) => {
+      if (!alive || !url) return;
+      setCurrentUser((prev) => (prev && prev.id === id && prev.coverUrl !== url ? { ...prev, coverUrl: url } : prev));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.id, isAdmin]);
+
+  const setMyAvatar = async (url: string) => {
+    if (!currentUser) throw new Error('Per cambiare la foto devi aver fatto l’accesso.');
+    await saveMyAvatar(currentUser.id, url);
+    setCurrentUser((prev) => (prev ? { ...prev, avatarUrl: url || undefined } : prev));
+  };
+
+  const setMyCover = async (url: string) => {
+    if (!currentUser) throw new Error('Per cambiare la copertina devi aver fatto l’accesso.');
+    await saveMyCover(currentUser.id, url);
+    setCurrentUser((prev) => (prev ? { ...prev, coverUrl: url || undefined } : prev));
+  };
+
   // Admin: ordini ricaricati dal database appena entra e ogni volta che riapre l'app
   // (es. toccando la notifica di un nuovo ordine), così la lista è sempre aggiornata.
   useEffect(() => {
@@ -637,6 +671,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <AdminContext.Provider
       value={{
         currentUser,
+        setMyAvatar,
+        setMyCover,
         isAdmin,
         isSuperAdmin,
         isSupabaseConnected,

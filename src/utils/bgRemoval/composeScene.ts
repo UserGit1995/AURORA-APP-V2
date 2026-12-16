@@ -53,6 +53,14 @@ export const GRADIENTS: GradientDef[] = [
   { id: 'oro', name: 'Oro Luxury', kind: 'linear', from: '#f59e0b', to: '#b45309' },
 ];
 
+/** Sfumature dell'editor stile Photoshop (foto singola) */
+export const GRADIENTS_EDITOR: GradientDef[] = [
+  { id: 'cielo', name: 'Cielo', kind: 'linear', from: '#e6f3fd', to: '#9fd0f3' },
+  { id: 'studio-chiaro', name: 'Studio', kind: 'linear', from: '#ffffff', to: '#d9dee5' },
+  { id: 'sera', name: 'Sera', kind: 'linear', from: '#1b3a63', to: '#0d1b2e' },
+  { id: 'pesca', name: 'Pesca', kind: 'linear', from: '#fff1e4', to: '#f6c9a4' },
+];
+
 export function gradientCss(g: GradientDef): string {
   return g.kind === 'radial'
     ? `radial-gradient(circle, ${g.from} 0%, ${g.to} 100%)`
@@ -172,7 +180,7 @@ export function composeScene(
     ctx.fillStyle = opts.color;
     ctx.fillRect(0, 0, w, h);
   } else if (opts.backdropType === 'gradient') {
-    const def = GRADIENTS.find((g) => g.id === opts.gradientId) ?? GRADIENTS[0];
+    const def = [...GRADIENTS, ...GRADIENTS_EDITOR].find((g) => g.id === opts.gradientId) ?? GRADIENTS[0];
     const grad =
       def.kind === 'radial'
         ? ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7)

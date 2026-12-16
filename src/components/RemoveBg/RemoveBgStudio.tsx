@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, AlertTriangle, X } from './icone';
 import { useAdmin } from '../../context/AdminContext';
 import { hasRealImage } from '../../utils/bgRemoval/productImage';
-import { SingleEditor, type LoadRequest, type StudioProduct } from './SingleEditor';
+import { type LoadRequest, type StudioProduct } from './SingleEditor';
+import { AuroraImageEditor } from './aurora-editor/AuroraImageEditor';
 import { BatchEditor } from './BatchEditor';
 import { ProductPicker } from './ProductPicker';
 import type { Product } from '../../types';
@@ -170,16 +171,10 @@ export const RemoveBgStudio: React.FC<RemoveBgStudioProps> = ({
 
   return (
     <div className={`relative flex flex-col bg-transparent text-slate-100 ${className}`}>
-      {product && mode === 'single' && (
-        <div className="px-4 py-1.5 bg-[#0e1b30] border-b border-[#1f3a5c] text-xs text-slate-400 flex items-center gap-2">
-          <span>Stai modificando la foto di</span>
-          {product.code && <span className="font-mono text-slate-300">{product.code}</span>}
-          <span className="font-semibold text-white truncate">{product.name}</span>
-        </div>
-      )}
 
       {mode === 'single' || !allowBatch ? (
-        <SingleEditor
+        <div style={{ height: 'max(600px, calc(100vh - 140px))' }}>
+        <AuroraImageEditor
           request={request}
           product={product}
           saveLabel={saveLabel}
@@ -187,8 +182,9 @@ export const RemoveBgStudio: React.FC<RemoveBgStudioProps> = ({
           onPickFromCatalog={allowBatch ? () => setPicker('single') : undefined}
           onUnsavedChange={setUnsaved}
           notify={notify}
-          modeSwitcher={modeSwitcher}
+          onBatch={allowBatch ? () => switchMode('batch') : undefined}
         />
+        </div>
       ) : (
         <BatchEditor
           notify={notify}

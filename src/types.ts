@@ -217,6 +217,10 @@ export interface UserProfile {
   pec?: string;
   role: UserRole;
   avatarInitials?: string;
+  /** foto profilo (caricata dal cliente o presa da Google) */
+  avatarUrl?: string;
+  /** immagine di copertina del profilo (es. insegna o logo dell'attività) */
+  coverUrl?: string;
   phone?: string;
   address?: string;
   city?: string;

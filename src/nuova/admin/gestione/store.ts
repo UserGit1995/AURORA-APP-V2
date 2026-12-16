@@ -18,6 +18,7 @@ export interface Cliente {
   cf: string;
   sdi: string;
   pec: string;
+  zona: string;
   indirizzo: string;
   civico: string;
   cap: string;
@@ -27,6 +28,8 @@ export interface Cliente {
   telefono: string;
   email: string;
   note: string;
+  /** logo o foto dell'insegna, usato come avatar */
+  logo: string;
   fonte: 'manuale' | 'chat' | 'whatsapp' | 'rubrica' | 'app';
   createdAt: string;
 }
@@ -313,6 +316,7 @@ export const CLIENTE_VUOTO: Omit<Cliente, 'id' | 'createdAt'> = {
   cf: '',
   sdi: '',
   pec: '',
+  zona: '',
   indirizzo: '',
   civico: '',
   cap: '',
@@ -322,6 +326,7 @@ export const CLIENTE_VUOTO: Omit<Cliente, 'id' | 'createdAt'> = {
   telefono: '',
   email: '',
   note: '',
+  logo: '',
   fonte: 'manuale',
 };
 

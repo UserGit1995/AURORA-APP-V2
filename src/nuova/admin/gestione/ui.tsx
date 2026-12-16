@@ -17,7 +17,9 @@ export const Sheet: React.FC<{
   wide?: boolean;
   footer?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ title, onClose, wide, footer, children }) => {
+  /** classe in più per uno stile particolare (es. 'a-pd' = come la scheda prodotto) */
+  className?: string;
+}> = ({ title, onClose, wide, footer, children, className }) => {
   const [on, setOn] = useState(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -33,7 +35,7 @@ export const Sheet: React.FC<{
   return (
     <>
       <div className={`a-scrim${on ? ' a-on' : ''}`} onClick={onClose} />
-      <section className={`a-sheet${wide ? ' a-wide' : ''}${on ? ' a-on' : ''}`} aria-label={title}>
+      <section className={`a-sheet${wide ? ' a-wide' : ''}${on ? ' a-on' : ''}${className ? ' ' + className : ''}`} aria-label={title}>
         <div className="a-sh">
           <h3>{title}</h3>
           <button type="button" className="a-ib" aria-label="Chiudi" onClick={onClose}><Ic n="x" s={18} /></button>

@@ -122,6 +122,7 @@
 .na .a-row.a-on,.na .a-clist .a-row.a-on{background:rgba(76,184,239,.14);box-shadow:inset 3px 0 0 #2c96d8}
 .na .a-row small,.na .a-row .a-tx small{color:var(--mu)}
 .na .a-oav{background:linear-gradient(135deg,#cfe5f4,#b4d4ea);color:#155f8f}
+.na .a-logo-av{background:linear-gradient(135deg,#cfe5f4,#b4d4ea);color:#155f8f}
 .na .a-amt{color:var(--tx)}
 .na .a-pill{height:22px;padding:0 9px;border-radius:11px;font:600 11px var(--display)}
 .na .a-p-new{background:#fff1dc;color:#b45309}.na .a-p-ship{background:#dcecf8;color:#155f8f}.na .a-p-done{background:#dcf3ea;color:#067d62}.na .a-p-bad{background:#fde8e4;color:#b12704}
@@ -412,3 +413,35 @@
   .na .a-ms-sum span:nth-child(3n){border-right:0}
   .na .a-ms-sum span:nth-child(-n+3){border-bottom:1px solid var(--ln)}
 }
+
+/* ---------- Scheda cliente: stesso stile e colori della scheda prodotto del sito ---------- */
+.na .a-sheet.a-pd{--pd-ink:#0b1a2e;--pd-mul:#5d7189;--pd-lnl:rgba(11,26,46,.09);background:#eef5fa;color:var(--pd-ink);border:0;box-shadow:0 -20px 60px rgba(0,0,0,.4)}
+@media (min-width:861px){.na .a-sheet.a-pd{border-radius:30px 0 0 30px}}
+@media (max-width:860px){.na .a-sheet.a-pd{border-radius:30px 30px 0 0}}
+.na .a-sheet.a-pd .a-sh{border-bottom:0;padding-top:16px}
+.na .a-sheet.a-pd .a-sh h3{font:600 18px 'Sora',ui-sans-serif,system-ui,sans-serif;letter-spacing:-.03em;color:var(--pd-ink)}
+.na .a-sheet.a-pd .a-sh .a-ib{width:38px;height:38px;border-radius:19px;background:#fff;border:1px solid var(--pd-lnl);color:var(--pd-ink)}
+.na .a-sheet.a-pd .a-seg2{border:0;gap:8px;margin:0 18px 14px;padding:0;background:transparent}
+.na .a-sheet.a-pd .a-seg2 button{height:42px;border-radius:14px;background:#fff;border:1px solid var(--pd-lnl);color:var(--pd-ink);font:600 12.5px 'Sora',ui-sans-serif,system-ui,sans-serif;box-shadow:none;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.na .a-sheet.a-pd .a-seg2 button:active{transform:scale(.95)}
+.na .a-sheet.a-pd .a-seg2 button.a-on{background:var(--pd-ink);border-color:var(--pd-ink);color:#fff;box-shadow:none}
+.na .a-sheet.a-pd .a-logo-ed{background:#fff;border:1px solid var(--pd-lnl);border-radius:16px}
+.na .a-sheet.a-pd .a-logo-av{background:radial-gradient(70% 60% at 50% 42%,#fff,#e3eef6);border:1px solid var(--pd-lnl);color:var(--pd-ink)}
+.na .a-sheet.a-pd .a-logo-tx b{font:600 13.5px 'Sora',ui-sans-serif,system-ui,sans-serif;color:var(--pd-ink)}
+.na .a-sheet.a-pd .a-logo-tx small{color:var(--pd-mul)}
+.na .a-sheet.a-pd .a-grp{border-top:0;margin:0 18px 12px;padding:14px;background:#fff;border:1px solid var(--pd-lnl);border-radius:16px}
+.na .a-sheet.a-pd .a-grph{padding:0;margin:0 0 10px}
+.na .a-sheet.a-pd .a-grph b{font:600 15px 'Sora',ui-sans-serif,system-ui,sans-serif;letter-spacing:-.02em;text-transform:none;color:var(--pd-ink)}
+.na .a-sheet.a-pd .a-fld span{font-size:11.5px;color:var(--pd-mul)}
+.na .a-sheet.a-pd .a-fld input,.na .a-sheet.a-pd .a-fld select,.na .a-sheet.a-pd .a-fld textarea{border-radius:14px;border:1px solid rgba(11,26,46,.15);background-color:#fff;color:var(--pd-ink);font-family:'Sora',ui-sans-serif,system-ui,sans-serif;font-weight:600}
+.na .a-sheet.a-pd .a-fld input::placeholder,.na .a-sheet.a-pd .a-fld textarea::placeholder{font-weight:400;color:#9aa9b9}
+.na .a-sheet.a-pd .a-qbtns .a-btn,.na .a-sheet.a-pd .a-logo-btns .a-btn{height:38px;border-radius:14px;background:#fff;border:1px solid var(--pd-lnl);color:var(--pd-ink);font:600 12.5px 'Sora',ui-sans-serif,system-ui,sans-serif}
+.na .a-sheet.a-pd .a-sf{background:#fff;border-top:1px solid var(--pd-lnl)}
+.na .a-sheet.a-pd .a-sf .a-btn{height:50px;border-radius:25px;font:600 14px 'Sora',ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em}
+.na .a-sheet.a-pd .a-sf .a-btn.a-gh{background:#fff;border:1px solid rgba(11,26,46,.15);color:var(--pd-ink)}
+.na .a-sheet.a-pd .a-sf .a-btn.a-prim{background:var(--pd-ink);border:0;color:#fff;box-shadow:none}
+.na .a-sheet.a-pd .a-sf .a-btn.a-prim:hover{filter:none;background:#12305a}
+.na .a-sheet.a-pd .a-sf .a-btn.a-del{width:50px;padding:0;color:#be123c}
+.na .a-sheet.a-pd .a-grp .a-fld{padding:0 0 12px}
+.na .a-sheet.a-pd .a-grp .a-two,.na .a-sheet.a-pd .a-grp .a-three{gap:0 10px}
+.na .a-sheet.a-pd .a-grp>:last-child.a-fld,.na .a-sheet.a-pd .a-grp>:last-child>.a-fld{padding-bottom:2px}

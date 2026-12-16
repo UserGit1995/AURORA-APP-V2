@@ -537,60 +537,109 @@ export const P26Mappa: React.FC<{
     return [...m.values()].map((p) => ({ key: p.key, n: p.n, s: p.s, v: p.v, live: p.live, lat: p.la / p.c, lon: p.lo / p.c })).sort((a, b) => b.v - a.v);
   }, [list, ora]);
 
-  // crea il mappamondo
+  // Satellite / Mappa, come su Google Maps
+  const [vista, setVista] = useState<'satellite' | 'mappa'>('satellite');
+  const vistaRef = useRef<'satellite' | 'mappa'>('satellite');
+  const originali = useRef<{ id: string; type: string; paint: any }[]>([]);
+  const applicaVista = (m: any, v: 'satellite' | 'mappa') => {
+    const sat = v === 'satellite';
+    try { m.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none'); } catch { /* niente */ }
+    for (const o of originali.current) {
+      try {
+        if (o.type === 'symbol') {
+          m.setPaintProperty(o.id, 'text-color', sat ? '#ffffff' : o.paint['text-color']);
+          m.setPaintProperty(o.id, 'text-halo-color', sat ? 'rgba(0,0,0,.75)' : o.paint['text-halo-color']);
+          m.setPaintProperty(o.id, 'text-halo-width', sat ? 1.3 : o.paint['text-halo-width']);
+        } else {
+          m.setPaintProperty(o.id, 'line-color', sat ? 'rgba(255,255,255,.55)' : o.paint['line-color']);
+        }
+      } catch { /* livello senza testo */ }
+    }
+  };
+  const cambiaVista = () => {
+    const v = vista === 'satellite' ? 'mappa' : 'satellite';
+    setVista(v); vistaRef.current = v;
+    if (map.current && pronta) applicaVista(map.current, v);
+  };
+
+  // crea il mappamondo realistico: foto satellitari, rilievi 3D, atmosfera e nomi in italiano
   useEffect(() => {
     let vivo = true;
-    caricaMappa().then((ml) => {
+    (async () => {
+      const ml = await caricaMappa();
+      let base: any = { sources: {}, layers: [] };
+      try { base = await (await fetch('https://tiles.openfreemap.org/styles/liberty')).json(); } catch { /* senza nomi */ }
       if (!vivo || !box.current || map.current) return;
+      // tutti i livelli della mappa stradale (stile Google Maps) + la foto satellitare in mezzo:
+      // sotto le strade e i colori della mappa, sopra confini e nomi
+      const layers: any[] = (base.layers || []).map((l: any) => ({ ...l, layout: { ...(l.layout || {}) }, paint: { ...(l.paint || {}) } }));
+      const isConfine = (l: any) => l.type === 'line' && /boundary|admin/.test(l.id);
+      for (const l of layers) {
+        if (l.type === 'symbol' && l.layout['text-field']) l.layout['text-field'] = ['coalesce', ['get', 'name:it'], ['get', 'name']];
+      }
+      const sotto = layers.filter((l) => l.type !== 'symbol' && !isConfine(l));
+      const sopra = layers.filter((l) => l.type === 'symbol' || isConfine(l));
+      originali.current = sopra.map((l) => ({ id: l.id, type: l.type, paint: { ...l.paint } }));
+      const style: any = {
+        version: 8, glyphs: base.glyphs, sprite: base.sprite,
+        sources: {
+          ...(base.sources || {}),
+          sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' },
+          dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14 },
+        },
+        projection: { type: 'globe' },
+        sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
+        layers: [...sotto, { id: 'sat', type: 'raster', source: 'sat' }, ...sopra],
+      };
+      if (!style.glyphs) delete style.glyphs;
+      if (!style.sprite) delete style.sprite;
       const largo = box.current.clientWidth > 600;
       const m = new ml.Map({
-        container: box.current,
-        style: 'https://tiles.openfreemap.org/styles/liberty',
+        container: box.current, style,
         center: [12.5, 38], zoom: largo ? 1.7 : 1.15,
-        attributionControl: { compact: true },
-        maxPitch: 0, dragRotate: false,
+        attributionControl: { compact: true }, maxPitch: 75,
       });
       map.current = m;
       m.on('load', () => {
-        try { m.setProjection({ type: 'globe' }); } catch { /* versione senza globo: resta il planisfero */ }
-        // nomi dei luoghi in italiano quando esistono
-        for (const l of m.getStyle().layers || []) {
-          if (l.type === 'symbol' && l.layout && l.layout['text-field']) {
-            try { m.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:it'], ['get', 'name']]); } catch { /* niente */ }
-          }
-        }
+        try { m.setTerrain({ source: 'dem', exaggeration: 1.3 }); } catch { /* senza rilievi */ }
+        applicaVista(m, vistaRef.current);
         // alone rosso sotto i segnaposto, più grande dove ci sono più visite
         m.addSource('p26v', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         m.addLayer({
           id: 'p26v-alone', type: 'circle', source: 'p26v',
           paint: {
-            'circle-color': '#ea4335', 'circle-opacity': 0.28, 'circle-blur': 0.7,
+            'circle-color': '#ea4335', 'circle-opacity': 0.35, 'circle-blur': 0.7,
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, ['+', 6, ['*', 2.2, ['sqrt', ['get', 'v']]]], 8, ['+', 16, ['*', 6, ['sqrt', ['get', 'v']]]]],
           },
         });
         setPronta(true);
       });
       m.on('error', () => { /* una piastrella che non arriva non blocca la mappa */ });
-      // rotazione continua finché nessuno la tocca
-      const ruota = () => {
-        if (!giraRef.current || Date.now() - tocco.current < 6000 || m.getZoom() > 3.5) return;
-        const c = m.getCenter();
-        c.lng -= 8;
-        m.easeTo({ center: c, duration: 1000, easing: (n: number) => n });
+      // la rotazione si ferma appena lo tocchi (dita, mouse, rotella, pulsanti) e riparte da sola dopo 10 secondi
+      m.on('movestart', (e: any) => { if (e.originalEvent) tocco.current = Date.now(); });
+      m.on('mousedown', () => { tocco.current = Date.now(); });
+      m.on('touchstart', () => { tocco.current = Date.now(); });
+      let prima = performance.now(), raf = 0;
+      const giro = (t: number) => {
+        const dt = Math.min(100, t - prima); prima = t;
+        if (giraRef.current && Date.now() - tocco.current > 10000 && m.getZoom() < 3 && !m.isMoving() && !m.isZooming()) {
+          const c = m.getCenter();
+          c.lng -= dt * 0.004;
+          m.jumpTo({ center: c });
+        }
+        raf = requestAnimationFrame(giro);
       };
-      const fermo = () => { tocco.current = Date.now(); };
-      m.on('mousedown', fermo); m.on('touchstart', fermo); m.on('wheel', fermo); m.on('dragstart', fermo);
-      m.on('moveend', ruota);
-      const giro = window.setInterval(ruota, 1100);
+      raf = requestAnimationFrame(giro);
       const ro = new ResizeObserver(() => m.resize());
       ro.observe(box.current);
-      pulizia.current = () => { window.clearInterval(giro); ro.disconnect(); };
-    }).catch(() => vivo && setErrore(true));
+      pulizia.current = () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    })().catch(() => vivo && setErrore(true));
     return () => { vivo = false; };
   }, []);
   const pulizia = useRef<() => void>(() => {});
   useEffect(() => () => { pulizia.current(); markers.current.forEach((x) => x.remove()); map.current?.remove(); map.current = null; }, []);
   useEffect(() => { giraRef.current = gira; if (gira) tocco.current = 0; }, [gira]);
+  const fermaGiro = () => { tocco.current = Date.now(); };
 
   // segnaposto e aloni
   useEffect(() => {
@@ -619,7 +668,7 @@ export const P26Mappa: React.FC<{
   useEffect(() => {
     if (!pronta || !sel) return;
     const p = punti.find((x) => x.key === sel || x.key.startsWith(sel + '|') || x.n.toLowerCase() === sel);
-    if (p) { setGira(false); map.current.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.current.getZoom(), 9), duration: 1600 }); }
+    if (p) { fermaGiro(); map.current.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.current.getZoom(), 11), pitch: 50, duration: 2000 }); }
   }, [pronta, sel, punti]);
 
   const ora5 = useMemo(() => {
@@ -655,13 +704,23 @@ export const P26Mappa: React.FC<{
         ))}
       </div>
       <div className="p26-mzoom">
-        <button type="button" aria-label="Avvicina" onClick={() => { setGira(false); map.current?.zoomIn(); }}>+</button>
-        <button type="button" aria-label="Allontana" onClick={() => map.current?.zoomOut()}>−</button>
+        <button type="button" aria-label="Avvicina" onClick={() => { fermaGiro(); map.current?.zoomIn({ duration: 400 }); }}>+</button>
+        <button type="button" aria-label="Allontana" onClick={() => { fermaGiro(); map.current?.zoomOut({ duration: 400 }); }}>−</button>
+        <button type="button" aria-label="Vista 3D inclinata" title="Vista 3D" className="p26-m3d"
+          onClick={() => { fermaGiro(); const m = map.current; if (m) m.easeTo({ pitch: m.getPitch() > 10 ? 0 : 60, bearing: m.getPitch() > 10 ? 0 : -20, duration: 800 }); }}>3D</button>
         <button type="button" aria-label="Mondo intero" title="Mondo intero, gira da solo" className={gira ? 'p26-on' : ''}
-          onClick={() => { onSel(null); setGira(true); map.current?.flyTo({ zoom: (box.current?.clientWidth || 0) > 600 ? 1.7 : 1.15, duration: 1500 }); }}>
+          onClick={() => { onSel(null); setGira(true); map.current?.flyTo({ zoom: (box.current?.clientWidth || 0) > 600 ? 1.7 : 1.15, pitch: 0, bearing: 0, duration: 1500 }); }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9M12 3C9.5 5.7 8.2 8.7 8.2 12s1.3 6.3 3.8 9" /></svg>
         </button>
       </div>
+      <button type="button" className="p26-mvista" onClick={cambiaVista} aria-label={vista === 'satellite' ? 'Passa alla mappa' : 'Passa al satellite'}>
+        {vista === 'satellite' ? (
+          <svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" fill="#e8eaed" /><path d="M0 38c10-4 18 2 28-2s18-10 28-6v26H0z" fill="#aadaff" /><path d="M8 0v56M0 20h56M34 0l-8 56" stroke="#fff" strokeWidth="3" /><path d="M0 12l56 10" stroke="#fdd663" strokeWidth="3" /><rect x="38" y="4" width="12" height="9" rx="2" fill="#c3eccb" /></svg>
+        ) : (
+          <img src="/nuova/pannello/satellite.jpg" alt="" />
+        )}
+        <span>{vista === 'satellite' ? 'Mappa' : 'Satellite'}</span>
+      </button>
       <div className="p26-mlive" title="Persone sul sito negli ultimi 5 minuti">
         <span className="p26-mlived" />LIVE · {ora5} {ora5 === 1 ? 'persona' : 'persone'} adesso
       </div>

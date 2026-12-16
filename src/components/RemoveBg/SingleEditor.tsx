@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Scissors, Download, Star, RefreshCw, Eraser, Paintbrush, Check, Crop, Undo2, Redo2, Wand2, Upload, ZoomIn, ZoomOut, Save, FolderOpen, AlertTriangle, Loader2 } from './icone';
+import { RefreshCw, AlertTriangle, Loader2 } from './icone';
+import './ps-editor.css';
 import {
   createCanvas,
   pixelCtx,
@@ -20,8 +21,7 @@ import {
   composeScene,
   hasTransparentBackdrop,
   DEFAULT_SCENE,
-  STUDIO_COLORS,
-  GRADIENTS,
+  GRADIENTS_EDITOR,
   gradientCss,
   type SceneOptions,
   type SceneCache,
@@ -50,8 +50,10 @@ interface SingleEditorProps {
   onPickFromCatalog?: () => void;
   onUnsavedChange: (unsaved: boolean) => void;
   notify: (type: 'ok' | 'err', text: string) => void;
-  /** selettore Foto Singola / Batch, mostrato nella barra */
-  modeSwitcher: React.ReactNode;
+  /** selettore Foto Singola / Batch (non usato nel nuovo editor: c'è "Più foto insieme" in File) */
+  modeSwitcher?: React.ReactNode;
+  /** passa alla modalità più foto insieme */
+  onBatch?: () => void;
 }
 
 type FineTuneTool = 'none' | 'draw' | 'magic' | 'lasso';
@@ -73,7 +75,7 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
   onPickFromCatalog,
   onUnsavedChange,
   notify,
-  modeSwitcher,
+  onBatch,
 }) => {
   // ---- canvas e dati di lavoro (non in state: cambiano a ogni pennellata) ----
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -102,7 +104,9 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
   const [dragOver, setDragOver] = useState(false);
 
   // strumenti di rifinitura
-  const [activeFineTune, setActiveFineTune] = useState<FineTuneTool>('none');
+  const [activeFineTune, setActiveFineTune] = useState<FineTuneTool>('draw');
+  const [uiTool, setUiTool] = useState<PsTool>('brush');
+  const [tab, setTab] = useState<'sfondo' | 'effetti' | 'file'>('sfondo');
   const [brushMode, setBrushMode] = useState<BrushMode>('erase');
   const [brushSize, setBrushSize] = useState(30);
   const [magicTolerance, setMagicTolerance] = useState(30);
@@ -276,7 +280,6 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
       setStatus('processing');
       setErrorMsg(null);
       setUsedFallback(false);
-      setActiveFineTune('none');
       setProgress({ stage: 'Caricamento immagine...', percent: 6 });
 
       try {
@@ -590,572 +593,305 @@ export const SingleEditor: React.FC<SingleEditorProps> = ({
     }
   };
 
-  // ------------------------------------------------------------------ layout
+  // ------------------------------------------------------------------ layout (stile Photoshop)
   const fitScale = size
-    ? Math.min(Math.max(viewport.w - 48, 120) / size.w, Math.max(viewport.h - 110, 120) / size.h, 2)
+    ? Math.min(Math.max(viewport.w - 36, 120) / size.w, Math.max(viewport.h - 36, 120) / size.h, 2)
     : 1;
   const dispW = size ? Math.max(1, Math.round(size.w * fitScale * zoom)) : 0;
   const dispH = size ? Math.max(1, Math.round(size.h * fitScale * zoom)) : 0;
   const showGrid = hasTransparentBackdrop(scene);
   const ready = status === 'ready';
-  const downloadLabel = showGrid ? 'Scarica Trasparente (PNG)' : 'Scarica PNG';
 
-  const toolBtn = (tool: FineTuneTool, label: string, icon: React.ReactNode) => (
-    <button
-      type="button"
-      onClick={() => setActiveFineTune(activeFineTune === tool ? 'none' : tool)}
-      disabled={!ready}
-      className={`py-2 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed ${
-        activeFineTune === tool
-          ? 'border-amber-400 bg-amber-500/10 text-amber-300 font-bold'
-          : 'border-[#1f3a5c] bg-[#132a4a] text-slate-400 hover:text-white'
-      }`}
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
+  const scegliStrumento = (t: PsTool) => {
+    setUiTool(t);
+    setActiveFineTune(t === 'brush' ? 'draw' : t === 'wand' ? 'magic' : t === 'lasso' ? 'lasso' : 'none');
+  };
+  const paint = uiTool === 'brush' || uiTool === 'wand' || uiTool === 'lasso';
+  const erase = brushMode === 'erase';
+  const hints: Record<PsTool, string> = {
+    brush: erase ? 'Passa il dito sulle parti da togliere.' : 'Passa il dito sulle parti del prodotto da rimettere.',
+    wand: erase ? 'Tocca un colore: tolgo tutta la zona di quel colore.' : 'Tocca un colore: recupero tutta la zona di quel colore.',
+    lasso: erase ? 'Disegna un contorno: tolgo quello che c’è dentro.' : 'Disegna un contorno: recupero quello che c’è dentro.',
+    crop: 'Taglio lo spazio vuoto intorno al prodotto.',
+    zoom: 'Allarga con due dita oppure usa i pulsanti.',
+  };
+  const titolo = product?.name || sourceName || 'Modifica foto';
+  const zoomLabel = `${Math.round(zoom * 100)}%`;
+  const sotto = [product?.code, zoomLabel].filter(Boolean).join(' · ');
 
-  const backdropBtn = (type: SceneOptions['backdropType'], label: string, swatch: React.ReactNode) => (
-    <button
-      type="button"
-      onClick={() => updateScene({ backdropType: type })}
-      className={`p-2.5 rounded-xl border font-semibold flex items-center gap-2 transition cursor-pointer ${
-        scene.backdropType === type
-          ? 'border-sky-400 bg-sky-500/10 text-sky-300'
-          : 'border-[#1f3a5c] bg-[#132a4a] text-slate-400 hover:bg-[#132a4a]'
-      }`}
-    >
-      {swatch}
-      <span>{label}</span>
-    </button>
+  const COLORI = [
+    ['Bianco', '#ffffff'], ['Grigio chiaro', '#eceff3'], ['Azzurro', '#dceefb'],
+    ['Crema', '#f6efe2'], ['Blu notte', '#10243d'], ['Nero', '#000000'],
+  ] as const;
+  const coloreAttuale = scene.color === 'transparent' ? '#ffffff' : scene.color;
+  const sfumAttuale = GRADIENTS_EDITOR.find((g) => g.id === scene.gradientId) ?? GRADIENTS_EDITOR[0];
+  const SFONDI: { id: SceneOptions['backdropType']; label: string; swatch: React.CSSProperties; cls?: string }[] = [
+    { id: 'transparent', label: 'Nessuno', swatch: {}, cls: 'ps-chk ps-chk-s' },
+    { id: 'color', label: 'Colore', swatch: { background: coloreAttuale } },
+    { id: 'gradient', label: 'Sfumato', swatch: { background: gradientCss(sfumAttuale) } },
+    { id: 'blur', label: 'Sfocato', swatch: { background: 'linear-gradient(135deg,#c9d6e3,#8aa2bb)' } },
+  ];
+  const scegliSfondo = (id: SceneOptions['backdropType']) => {
+    if (id === 'color') updateScene({ backdropType: 'color', color: coloreAttuale });
+    else if (id === 'gradient') updateScene({ backdropType: 'gradient', gradientId: sfumAttuale.id });
+    else updateScene({ backdropType: id });
+  };
+
+  const Ic: React.FC<{ d: string; s?: number; w?: number }> = ({ d, s: sz = 20, w = 2 }) => (
+    <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
   );
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-[#0b1a2e] md:overflow-hidden select-none rounded-[22px] border border-[#1f3a5c]">
-      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileInput} />
+    <div className="ps-ed">
+      <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileInput} />
 
-      {/* Barra strumenti */}
-      <div className="min-h-11 border-b border-[#1f3a5c] bg-[#0e1b30] px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-        <div className="flex items-center gap-3">
-          <span className="font-extrabold text-sky-400 flex items-center gap-1.5">
-            <Scissors className="w-4 h-4" />
-            AURORA REMOVE BG
-          </span>
-
-          {modeSwitcher}
-
-          <div className="flex items-center gap-1 pl-2 border-l border-[#1f3a5c]">
-            <button
-              type="button"
-              onClick={handleUndo}
-              disabled={!canUndo}
-              title="Annulla modifica (Ctrl+Z)"
-              className="p-1 rounded hover:bg-[#132a4a] disabled:opacity-30 disabled:hover:bg-transparent text-slate-300 transition"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleRedo}
-              disabled={!canRedo}
-              title="Ripeti modifica (Ctrl+Y)"
-              className="p-1 rounded hover:bg-[#132a4a] disabled:opacity-30 disabled:hover:bg-transparent text-slate-300 transition"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
+      {/* barra in alto */}
+      <div className="ps-top">
+        <div className="ps-tit">
+          <p className="ps-t1">{titolo}</p>
+          <p className="ps-t2">{sotto}</p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleAutoCrop}
-            disabled={!ready}
-            className="px-2.5 py-1 rounded bg-[#132a4a] hover:bg-[#1a3a63] text-slate-200 font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-            title="Ritaglia automaticamente i bordi vuoti"
-          >
-            <Crop className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden md:inline">Auto-Crop</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="px-2.5 py-1 rounded bg-[#132a4a] hover:bg-[#1a3a63] text-slate-200 font-semibold flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5 text-sky-400" />
-            <span className="hidden sm:inline">Carica Foto</span>
-          </button>
-
-          {onPickFromCatalog && (
-            <button
-              type="button"
-              onClick={onPickFromCatalog}
-              className="px-2.5 py-1 rounded bg-[#132a4a] hover:bg-[#1a3a63] text-slate-200 font-semibold flex items-center gap-1.5 transition cursor-pointer"
-              title="Scegli un prodotto del catalogo"
-            >
-              <FolderOpen className="w-3.5 h-3.5 text-sky-300" />
-              <span className="hidden lg:inline">Dal catalogo</span>
-            </button>
-          )}
-
-          {onSave && saveLabel && (
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!ready || saving}
-              className="px-2.5 py-1 rounded bg-[#132a4a] hover:bg-[#1a3a63] text-sky-300 font-semibold flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
-              title={saveLabel}
-            >
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              <span className="hidden lg:inline">{saveLabel}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={!ready}
-            className="px-3.5 py-1 rounded bg-sky-500 hover:bg-sky-400 text-[#0b1a2e] font-black flex items-center gap-1.5 transition cursor-pointer shadow-sm disabled:opacity-50"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{downloadLabel}</span>
-          </button>
-        </div>
+        <button type="button" className="ps-ic ps-ib" aria-label="Annulla" title="Annulla (Ctrl+Z)" onClick={handleUndo} disabled={!canUndo}>
+          <Ic d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3" />
+        </button>
+        <button type="button" className="ps-ic ps-ib" aria-label="Ripeti" title="Ripeti (Ctrl+Y)" onClick={handleRedo} disabled={!canRedo}>
+          <Ic d="M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3" />
+        </button>
+        <button type="button" className="ps-bt ps-save" onClick={onSave && saveLabel ? handleSave : handleDownload} disabled={!ready || saving} title={onSave && saveLabel ? saveLabel : 'Scarica PNG'}>
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ic d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8" s={16} />}
+          Salva
+        </button>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row md:overflow-hidden">
-        {/* Pannello sinistro */}
-        <aside className="w-full md:w-84 md:max-h-none border-b md:border-b-0 md:border-r border-[#1f3a5c] bg-[#0e1b30] flex flex-col shrink-0 overflow-y-auto p-4 space-y-4">
-          {/* Rifinitura di precisione */}
-          <div className="p-3.5 rounded-xl bg-[#132a4a] border border-[#1f3a5c] space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-extrabold text-xs text-white uppercase tracking-wider flex items-center gap-1.5">
-                <Wand2 className="w-3.5 h-3.5 text-amber-400" />
-                <span>Rifinitura di Precisione</span>
-              </span>
-              {activeFineTune !== 'none' && (
-                <button
-                  type="button"
-                  onClick={() => setActiveFineTune('none')}
-                  className="text-[10px] text-amber-300 hover:underline"
-                >
-                  Disattiva
+      <div className="ps-body">
+      <div className="ps-mid">
+        {/* strumenti */}
+        <div className="ps-tools">
+          {PS_TOOLS.map((t) => (
+            <button key={t.id} type="button" aria-label={t.label} disabled={!ready && t.id !== 'zoom'}
+              className={`ps-tool ps-ic${uiTool === t.id ? ' ps-on' : ''}`} onClick={() => scegliStrumento(t.id)}>
+              <Ic d={t.d} s={22} w={1.8} />
+              <span className="ps-tl">{t.short}</span>
+              <span className="ps-tip">{t.label} — {hints[t.id]}</span>
+            </button>
+          ))}
+        </div>
+
+          {/* area di lavoro */}
+          <main
+            className={`ps-canvas${dragOver ? ' ps-drag' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
+          >
+            <div ref={viewportRef} className="ps-vp">
+              {status === 'processing' && (
+                <div className="ps-msg">
+                  <div className="ps-spin" />
+                  <p className="ps-m1">{progress.stage}</p>
+                  <p className="ps-m2">Tolgo lo sfondo dalla foto</p>
+                  <div className="ps-prog"><i style={{ width: `${progress.percent}%` }} /></div>
+                </div>
+              )}
+
+              {status === 'empty' && (
+                <div className="ps-msg">
+                  <p className="ps-m1">{product ? `Nessuna foto per «${product.name}»` : 'Carica una foto da scontornare'}</p>
+                  <p className="ps-m2">Trascina qui un'immagine oppure scegli un file: lo sfondo viene tolto in pochi secondi.</p>
+                  <div className="ps-row">
+                    <button type="button" className="ps-bt ps-btn" onClick={() => fileInputRef.current?.click()}>
+                      <Ic d="M12 21V9M7 14l5-5 5 5M5 3h14" s={18} />Carica foto
+                    </button>
+                    {onPickFromCatalog && (
+                      <button type="button" className="ps-bt ps-btn" onClick={onPickFromCatalog}>
+                        <Ic d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" s={18} />Dal catalogo
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {status === 'error' && (
+                <div className="ps-msg">
+                  <p className="ps-m1">Non sono riuscito a elaborare la foto</p>
+                  <p className="ps-m2">{errorMsg}</p>
+                  <div className="ps-row">
+                    <button type="button" className="ps-bt ps-btn" onClick={() => fileInputRef.current?.click()}>
+                      <Ic d="M12 21V9M7 14l5-5 5 5M5 3h14" s={18} />Carica un'altra foto
+                    </button>
+                    {lastSourceRef.current && (
+                      <button type="button" className="ps-bt ps-btn" onClick={() => runCutout(lastSourceRef.current!.url, lastSourceRef.current!.name)}>
+                        <RefreshCw className="w-4 h-4" />Riprova
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {ready && size && (
+                <div className="ps-art-w">
+                  <div className={`ps-art${showGrid ? ' ps-chk' : ''}`} style={{ width: dispW, height: dispH }}>
+                    <canvas
+                      ref={canvasRef}
+                      onPointerDown={handlePointerDown}
+                      onPointerMove={handlePointerMove}
+                      onPointerUp={finishInteraction}
+                      onPointerCancel={finishInteraction}
+                      onPointerLeave={handlePointerLeave}
+                      style={{ width: dispW, height: dispH, touchAction: activeFineTune !== 'none' ? 'none' : 'auto', display: 'block', cursor: activeFineTune !== 'none' ? 'crosshair' : 'default' }}
+                    />
+                    <canvas ref={overlayRef} className="ps-ov" style={{ width: dispW, height: dispH }} />
+                  </div>
+                </div>
+              )}
+            </div>
+            {ready && <div className="ps-name">{PS_TOOLS.find((t) => t.id === uiTool)!.label}{paint ? (erase ? ' · Cancella' : ' · Recupera') : ''}</div>}
+            {usedFallback && ready && (
+              <div className="ps-warn">
+                <AlertTriangle className="w-4 h-4" />
+                <span>
+                  Lo scontorno avanzato non è stato raggiunto: ho usato il metodo semplice, adatto solo a sfondi uniformi.{' '}
+                  <button type="button" onClick={() => lastSourceRef.current && runCutout(lastSourceRef.current.url, lastSourceRef.current.name)}>Riprova</button>
+                </span>
+              </div>
+            )}
+          </main>
+      </div>
+
+          <div className="ps-panel">
+            {/* opzioni dello strumento */}
+            <div className="ps-opts">
+              {paint && (
+                <div className="ps-orow">
+                  <div className="ps-seg">
+                    <button type="button" className={`ps-bt${erase ? ' ps-on' : ''}`} onClick={() => setBrushMode('erase')}>Cancella</button>
+                    <button type="button" className={`ps-bt${!erase ? ' ps-on' : ''}`} onClick={() => setBrushMode('restore')}>Recupera</button>
+                  </div>
+                  {uiTool !== 'lasso' && (
+                    <div className="ps-sl">
+                      <div className="ps-sll"><span>{uiTool === 'wand' ? 'Tolleranza' : 'Grandezza'}</span><b>{uiTool === 'wand' ? magicTolerance : brushSize}</b></div>
+                      {uiTool === 'wand' ? (
+                        <input type="range" min="1" max="80" value={magicTolerance} onChange={(e) => setMagicTolerance(Number(e.target.value))} aria-label="Tolleranza" />
+                      ) : (
+                        <input type="range" min="4" max="120" value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} aria-label="Grandezza" />
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              {uiTool === 'wand' && (
+                <button type="button" className="ps-ic ps-chkb" onClick={() => setMagicContiguous(!magicContiguous)}>
+                  <span className={magicContiguous ? 'ps-box ps-boxon' : 'ps-box'} />Solo la zona vicina al tocco
                 </button>
               )}
-            </div>
-
-            <div className="grid grid-cols-3 gap-1.5 text-xs font-semibold">
-              {toolBtn('draw', 'Pennello', <Paintbrush className="w-3.5 h-3.5" />)}
-              {toolBtn('magic', 'Bacchetta', <Star className="w-3.5 h-3.5" />)}
-              {toolBtn('lasso', 'Lazo', <Scissors className="w-3.5 h-3.5" />)}
-            </div>
-
-            {activeFineTune !== 'none' && (
-              <div className="pt-2 border-t border-[#1f3a5c] space-y-2.5">
-                <div className="grid grid-cols-2 gap-1.5 text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setBrushMode('erase')}
-                    className={`py-1.5 rounded-xl border flex items-center justify-center gap-1 transition cursor-pointer ${
-                      brushMode === 'erase'
-                        ? 'border-rose-500 bg-rose-500/20 text-rose-300'
-                        : 'border-[#1f3a5c] bg-[#132a4a] text-slate-400'
-                    }`}
-                  >
-                    <Eraser className="w-3.5 h-3.5" />
-                    <span>Rimuovi</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBrushMode('restore')}
-                    className={`py-1.5 rounded-xl border flex items-center justify-center gap-1 transition cursor-pointer ${
-                      brushMode === 'restore'
-                        ? 'border-sky-500 bg-sky-500/20 text-sky-300'
-                        : 'border-[#1f3a5c] bg-[#132a4a] text-slate-400'
-                    }`}
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Ripristina</span>
-                  </button>
+              {uiTool === 'crop' && (
+                <button type="button" className="ps-bt ps-wide" onClick={handleAutoCrop} disabled={!ready}>Ritaglia i bordi vuoti</button>
+              )}
+              {uiTool === 'zoom' && (
+                <div className="ps-zoom">
+                  <button type="button" className="ps-bt ps-sq" aria-label="Riduci zoom" onClick={() => setZoom((z) => Math.max(0.25, Math.round((z - 0.25) * 100) / 100))}>−</button>
+                  <span>{zoomLabel}</span>
+                  <button type="button" className="ps-bt ps-sq" aria-label="Aumenta zoom" onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.25) * 100) / 100))}>+</button>
+                  <button type="button" className="ps-bt ps-fit" onClick={() => setZoom(1)}>Adatta</button>
                 </div>
-
-                {activeFineTune === 'draw' && (
-                  <div className="space-y-2 text-xs">
-                    <div className="flex justify-between text-slate-400 mb-0.5">
-                      <span>Dimensione Pennello:</span>
-                      <span className="font-mono text-amber-300">{brushSize}px</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="4"
-                      max="120"
-                      value={brushSize}
-                      onChange={(e) => setBrushSize(Number(e.target.value))}
-                      className="w-full accent-amber-400"
-                    />
-                  </div>
-                )}
-
-                {activeFineTune === 'magic' && (
-                  <div className="space-y-2 text-xs">
-                    <div>
-                      <div className="flex justify-between text-slate-400 mb-0.5">
-                        <span>Tolleranza Colore:</span>
-                        <span className="font-mono text-amber-300">{magicTolerance}</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="1"
-                        max="80"
-                        value={magicTolerance}
-                        onChange={(e) => setMagicTolerance(Number(e.target.value))}
-                        className="w-full accent-amber-400"
-                      />
-                    </div>
-                    <label className="flex items-center justify-between text-slate-300 cursor-pointer pt-1">
-                      <span>Pixel Contigui</span>
-                      <input
-                        type="checkbox"
-                        checked={magicContiguous}
-                        onChange={(e) => setMagicContiguous(e.target.checked)}
-                        className="accent-amber-400 rounded"
-                      />
-                    </label>
-                    <p className="text-[11px] text-amber-300/90 leading-tight">
-                      Clicca sull'immagine: viene {brushMode === 'erase' ? 'rimossa' : 'recuperata'} l'area di colore
-                      simile.
-                    </p>
-                  </div>
-                )}
-
-                {activeFineTune === 'lasso' && (
-                  <p className="text-[11px] text-amber-300/90 leading-tight">
-                    Clicca e trascina sull'immagine per tracciare una selezione ad anello da{' '}
-                    {brushMode === 'erase' ? 'eliminare' : 'recuperare'}.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Sostituzione sfondo */}
-          <div className="space-y-3">
-            <span className="font-bold text-xs uppercase tracking-wider text-slate-300 block">Sostituzione Sfondo</span>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              {backdropBtn(
-                'transparent',
-                'Trasparente',
-                <div className="w-4 h-4 rounded bg-transparency-grid shrink-0 border border-[#1f3a5c]" />
               )}
-              {backdropBtn(
-                'color',
-                'Tinta Unita',
-                <div
-                  className="w-4 h-4 rounded shrink-0 border border-[#1f3a5c]"
-                  style={{ backgroundColor: scene.color === 'transparent' ? '#0e1b30' : scene.color }}
-                />
-              )}
-              {backdropBtn(
-                'gradient',
-                'Sfumatura',
-                <div
-                  className="w-4 h-4 rounded shrink-0 border border-[#1f3a5c]"
-                  style={{ background: gradientCss(GRADIENTS.find((g) => g.id === scene.gradientId) ?? GRADIENTS[0]) }}
-                />
-              )}
-              {backdropBtn('blur', 'Sfocatura Bokeh', <Star className="w-4 h-4 text-sky-400 shrink-0" />)}
+              <p className="ps-hint">{hints[uiTool]}</p>
             </div>
 
-            {scene.backdropType === 'color' && (
-              <div className="space-y-2 pt-2 border-t border-[#1f3a5c]">
-                <span className="text-xs text-slate-400">Palette Studio:</span>
-                <div className="grid grid-cols-4 gap-2">
-                  {STUDIO_COLORS.map((c) => (
-                    <button
-                      type="button"
-                      key={c.hex}
-                      title={c.name}
-                      onClick={() => updateScene({ color: c.hex })}
-                      className={`h-9 rounded-xl border transition cursor-pointer flex items-center justify-center ${
-                        scene.color === c.hex ? 'border-amber-400 scale-105' : 'border-transparent'
-                      }`}
-                      style={{ backgroundColor: c.hex === 'transparent' ? '#0e1b30' : c.hex }}
-                    >
-                      {scene.color === c.hex && (
-                        <Check
-                          className={`w-4 h-4 ${
-                            c.hex === '#ffffff' || c.hex === '#fde047' || c.hex === '#a7f3d0' || c.hex === '#fbcfe8'
-                              ? 'text-slate-900'
-                              : 'text-white'
-                          }`}
-                        />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {scene.backdropType === 'gradient' && (
-              <div className="space-y-1.5 pt-2 border-t border-[#1f3a5c]">
-                {GRADIENTS.map((g) => (
-                  <button
-                    type="button"
-                    key={g.id}
-                    onClick={() => updateScene({ gradientId: g.id })}
-                    className={`w-full p-2 rounded-xl text-xs flex items-center justify-between font-bold transition cursor-pointer ${
-                      g.id === 'studio' ? 'text-slate-800' : 'text-white'
-                    } ${scene.gradientId === g.id ? 'ring-2 ring-white' : ''}`}
-                    style={{ background: gradientCss(g) }}
-                  >
-                    <span>{g.name}</span>
-                    {scene.gradientId === g.id && <Check className="w-4 h-4" />}
+            {/* schede */}
+            <div className="ps-tabs">
+              <div className="ps-tabh">
+                {(['sfondo', 'effetti', 'file'] as const).map((t) => (
+                  <button key={t} type="button" className={`ps-ic${tab === t ? ' ps-on' : ''}`} onClick={() => setTab(t)}>
+                    {t === 'sfondo' ? 'Sfondo' : t === 'effetti' ? 'Effetti' : 'File'}
                   </button>
                 ))}
               </div>
-            )}
-
-            {scene.backdropType === 'blur' && (
-              <div className="space-y-1 pt-2 border-t border-[#1f3a5c]">
-                <div className="flex justify-between text-xs text-slate-400">
-                  <span>Intensità Sfocatura</span>
-                  <span className="font-mono text-sky-400">{scene.blurAmount}px</span>
-                </div>
-                <input
-                  type="range"
-                  min="2"
-                  max="45"
-                  value={scene.blurAmount}
-                  onChange={(e) => updateScene({ blurAmount: Number(e.target.value) })}
-                  className="w-full accent-sky-400"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Effetti soggetto */}
-          <div className="space-y-3 pt-3 border-t border-[#1f3a5c]">
-            <span className="font-bold text-xs uppercase tracking-wider text-slate-300 block">Effetti Soggetto</span>
-
-            <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-              <span>Ombra da Contatto Studio</span>
-              <input
-                type="checkbox"
-                checked={scene.shadow}
-                onChange={(e) => updateScene({ shadow: e.target.checked })}
-                className="rounded accent-sky-400"
-              />
-            </label>
-
-            <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-              <span>Contorno Adesivo (Sticker)</span>
-              <input
-                type="checkbox"
-                checked={scene.stroke}
-                onChange={(e) => updateScene({ stroke: e.target.checked })}
-                className="rounded accent-sky-400"
-              />
-            </label>
-
-            {scene.stroke && (
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="color"
-                  value={scene.strokeColor}
-                  onChange={(e) => updateScene({ strokeColor: e.target.value })}
-                  className="w-7 h-7 rounded border border-[#1f3a5c] bg-transparent cursor-pointer"
-                />
-                <input
-                  type="range"
-                  min="2"
-                  max="18"
-                  value={scene.strokeWidth}
-                  onChange={(e) => updateScene({ strokeWidth: Number(e.target.value) })}
-                  className="flex-1 accent-sky-400"
-                />
-                <span className="text-xs font-mono">{scene.strokeWidth}px</span>
-              </div>
-            )}
-          </div>
-        </aside>
-
-        {/* Area di lavoro */}
-        <main
-          className={`flex-1 min-w-0 h-[65vh] md:h-auto min-h-[320px] md:min-h-0 bg-[#07111f] relative ${
-            dragOver ? 'ring-2 ring-inset ring-sky-400' : ''
-          }`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={handleDrop}
-        >
-          <div ref={viewportRef} className="absolute inset-0 overflow-auto flex">
-            {usedFallback && ready && (
-              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 max-w-md w-[calc(100%-2rem)] flex items-start gap-2 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs shadow-xl backdrop-blur">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  Il modello di scontorno non è stato raggiunto (serve internet la prima volta): ho usato il metodo semplice,
-                  che funziona bene solo con sfondi uniformi. Rifinisci con Pennello e Bacchetta oppure riprova.
-                  <button
-                    type="button"
-                    onClick={() => lastSourceRef.current && runCutout(lastSourceRef.current.url, lastSourceRef.current.name)}
-                    className="ml-2 font-bold underline hover:text-white"
-                  >
-                    Riprova lo scontorno avanzato
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {status === 'processing' && (
-              <div className="m-auto flex flex-col items-center gap-4 text-slate-200 p-6">
-                <div className="w-14 h-14 border-4 border-sky-400 border-t-transparent rounded-full animate-spin shadow-lg" />
-                <div className="text-center space-y-1">
-                  <h4 className="text-base font-bold text-white">{progress.stage}</h4>
-                  <p className="text-xs text-slate-400">Rilevamento profondo del soggetto e isolamento trasparente PNG</p>
-                </div>
-                <div className="w-64 h-2 bg-[#132a4a] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-sky-500 transition-all duration-300"
-                    style={{ width: `${progress.percent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {status === 'empty' && (
-              <div className="m-auto flex flex-col items-center gap-4 text-center p-6 max-w-sm">
-                <div className="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center">
-                  <Scissors className="w-8 h-8 text-sky-400" />
-                </div>
-                <div className="space-y-1">
-                  <h4 className="text-base font-bold text-white">
-                    {product ? `Nessuna foto per «${product.name}»` : 'Carica una foto da scontornare'}
-                  </h4>
-                  <p className="text-xs text-slate-400">
-                    Trascina qui un'immagine oppure scegli un file: lo sfondo viene tolto in pochi secondi.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#0b1a2e] font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-md"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>Carica Foto</span>
-                  </button>
-                  {onPickFromCatalog && (
-                    <button
-                      type="button"
-                      onClick={onPickFromCatalog}
-                      className="px-4 py-2 rounded-xl bg-[#132a4a] hover:bg-[#1a3a63] text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <FolderOpen className="w-4 h-4 text-sky-300" />
-                      <span>Scegli dal catalogo</span>
+              <div className="ps-tabb">
+                {tab === 'sfondo' && (
+                  <div className="ps-col">
+                    <div className="ps-bds">
+                      {SFONDI.map((b) => (
+                        <button key={b.id} type="button" className={`ps-bt ps-bd${scene.backdropType === b.id ? ' ps-on' : ''}`} onClick={() => scegliSfondo(b.id)}>
+                          <span className={`ps-sw ${b.cls || ''}`} style={b.swatch} />
+                          <span>{b.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {scene.backdropType === 'color' && (
+                      <div className="ps-cols">
+                        {COLORI.map(([n, v]) => (
+                          <button key={v} type="button" aria-label={n} title={n} className={`ps-bt ps-col1${scene.color === v ? ' ps-on' : ''}`} style={{ background: v }} onClick={() => updateScene({ color: v })} />
+                        ))}
+                      </div>
+                    )}
+                    {scene.backdropType === 'gradient' && (
+                      <div className="ps-cols">
+                        {GRADIENTS_EDITOR.map((g) => (
+                          <button key={g.id} type="button" aria-label={g.name} title={g.name} className={`ps-bt ps-col1${scene.gradientId === g.id ? ' ps-on' : ''}`} style={{ background: gradientCss(g) }} onClick={() => updateScene({ gradientId: g.id })} />
+                        ))}
+                      </div>
+                    )}
+                    {scene.backdropType === 'blur' && (
+                      <div>
+                        <div className="ps-sll"><span>Quanto sfocato</span><b>{scene.blurAmount}</b></div>
+                        <input type="range" min="2" max="40" value={scene.blurAmount} onChange={(e) => updateScene({ blurAmount: Number(e.target.value) })} aria-label="Quanto sfocato" />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {tab === 'effetti' && (
+                  <div className="ps-col ps-col-s">
+                    {[
+                      { label: 'Ombra sotto il prodotto', sub: 'Lo appoggia come in uno studio foto', on: scene.shadow, toggle: () => updateScene({ shadow: !scene.shadow }) },
+                      { label: 'Contorno bianco', sub: 'Effetto adesivo intorno al prodotto', on: scene.stroke, toggle: () => updateScene({ stroke: !scene.stroke, strokeColor: '#ffffff' }) },
+                    ].map((e) => (
+                      <button key={e.label} type="button" className="ps-ic ps-eff" onClick={e.toggle} aria-pressed={e.on}>
+                        <span className="ps-efx"><b>{e.label}</b><span>{e.sub}</span></span>
+                        <span className={e.on ? 'ps-sw2 ps-swon' : 'ps-sw2'}><i /></span>
+                      </button>
+                    ))}
+                    {scene.stroke && (
+                      <div className="ps-pad">
+                        <div className="ps-sll"><span>Spessore contorno</span><b>{scene.strokeWidth}</b></div>
+                        <input type="range" min="2" max="30" value={scene.strokeWidth} onChange={(e) => updateScene({ strokeWidth: Number(e.target.value) })} aria-label="Spessore contorno" />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {tab === 'file' && (
+                  <div className="ps-files">
+                    <button type="button" className="ps-bt ps-file" onClick={() => fileInputRef.current?.click()}>
+                      <Ic d="M12 21V9M7 14l5-5 5 5M5 3h14" s={22} w={1.8} /><span>Carica foto</span>
                     </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {status === 'error' && (
-              <div className="m-auto flex flex-col items-center gap-3 text-center p-6 max-w-sm">
-                <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center">
-                  <AlertTriangle className="w-7 h-7 text-rose-400" />
-                </div>
-                <h4 className="text-base font-bold text-white">Non sono riuscito a elaborare la foto</h4>
-                <p className="text-xs text-slate-400">{errorMsg}</p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#0b1a2e] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>Carica un'altra foto</span>
-                  </button>
-                  {lastSourceRef.current && (
-                    <button
-                      type="button"
-                      onClick={() => runCutout(lastSourceRef.current!.url, lastSourceRef.current!.name)}
-                      className="px-4 py-2 rounded-xl bg-[#132a4a] hover:bg-[#1a3a63] text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      <span>Riprova</span>
+                    {onPickFromCatalog && (
+                      <button type="button" className="ps-bt ps-file" onClick={onPickFromCatalog}>
+                        <Ic d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" s={22} w={1.8} /><span>Dal catalogo</span>
+                      </button>
+                    )}
+                    <button type="button" className="ps-bt ps-file" onClick={handleDownload} disabled={!ready}>
+                      <Ic d="M12 3v12M7 10l5 5 5-5M5 21h14" s={22} w={1.8} /><span>Scarica PNG</span>
                     </button>
-                  )}
-                </div>
+                    {onBatch && (
+                      <button type="button" className="ps-bt ps-file" onClick={onBatch}>
+                        <Ic d="M3 7h14v14H3zM7 3h14v14" s={22} w={1.8} /><span>Più foto insieme</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
-
-            {ready && size && (
-              <div className="m-auto p-6">
-                <div
-                  className={`relative shadow-2xl rounded-xl overflow-hidden border border-[#1f3a5c] ${
-                    showGrid ? 'bg-transparency-grid' : ''
-                  }`}
-                  style={{ width: dispW, height: dispH }}
-                >
-                  <canvas
-                    ref={canvasRef}
-                    onPointerDown={handlePointerDown}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={finishInteraction}
-                    onPointerCancel={finishInteraction}
-                    onPointerLeave={handlePointerLeave}
-                    style={{
-                      width: dispW,
-                      height: dispH,
-                      touchAction: activeFineTune !== 'none' ? 'none' : 'auto',
-                    }}
-                    className={`block ${activeFineTune !== 'none' ? 'cursor-crosshair' : 'cursor-default'}`}
-                  />
-                  <canvas
-                    ref={overlayRef}
-                    className="absolute inset-0 pointer-events-none"
-                    style={{ width: dispW, height: dispH }}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Barra zoom */}
-          {ready && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#0e1b30]/90 backdrop-blur-md border border-[#1f3a5c] rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs text-slate-300 shadow-xl z-20">
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.max(0.3, Math.round((z - 0.1) * 100) / 100))}
-                className="p-1 rounded hover:bg-[#132a4a] transition cursor-pointer"
-                aria-label="Riduci zoom"
-              >
-                <ZoomOut className="w-3.5 h-3.5" />
-              </button>
-              <span className="w-12 text-center font-mono font-bold text-sky-400">{Math.round(zoom * 100)}%</span>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 100) / 100))}
-                className="p-1 rounded hover:bg-[#132a4a] transition cursor-pointer"
-                aria-label="Aumenta zoom"
-              >
-                <ZoomIn className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setZoom(1)}
-                className="px-2 py-0.5 rounded hover:bg-[#132a4a] text-[11px] font-semibold text-slate-300 transition cursor-pointer"
-              >
-                100%
-              </button>
             </div>
-          )}
-        </main>
+          </div>
       </div>
     </div>
   );
 };
+
+type PsTool = 'brush' | 'wand' | 'lasso' | 'crop' | 'zoom';
+const PS_TOOLS: { id: PsTool; label: string; short: string; d: string }[] = [
+  { id: 'brush', label: 'Pennello', short: 'Pennello', d: 'M4 20c3 0 5-2 5-4.5S7.5 12 6 13 4 17 4 20zM9 15L20 4M15 6l3 3' },
+  { id: 'wand', label: 'Bacchetta', short: 'Bacchetta', d: 'M4 20L14 10M15 4v3M20 9h-3M18.5 5.5l-2 2M12 3l.5 2M21 12l-2 .5' },
+  { id: 'lasso', label: 'Lazo', short: 'Lazo', d: 'M7 17c-3-1-4-3-4-5 0-4 4-7 9-7s9 3 9 7-4 6-9 6c-1.5 0-3-.2-4-.6M7 17c0 2-1 3-2 4M7 17c1 0 2 1 2 2' },
+  { id: 'crop', label: 'Ritaglio', short: 'Ritaglia', d: 'M6 2v14a2 2 0 002 2h14M18 22V8a2 2 0 00-2-2H2' },
+  { id: 'zoom', label: 'Zoom', short: 'Zoom', d: 'M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM20 20l-4.5-4.5M8 10.5h5M10.5 8v5' },
+];

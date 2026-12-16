@@ -95,6 +95,74 @@ export function mergeDbProfile(u: UserProfile, db: DbProfile | null): UserProfil
 }
 
 // ---------------------------------------------------------------------------
+// Foto profilo (colonna profiles.avatar_url, creata da avatar_profili.sql)
+// ---------------------------------------------------------------------------
+
+const avatarMissing = (m: string) => /avatar_url|cover_url|schema cache|column/i.test(m);
+
+/**
+ * Foto profilo del cliente loggato: quella salvata nel database oppure,
+ * se non c'è, la foto dell'account Google (se è entrato con Google).
+ */
+export async function loadMyAvatar(userId: string): Promise<string> {
+  const sb = getSupabase();
+  if (!sb || !userId) return '';
+  try {
+    const { data: auth } = await sb.auth.getSession();
+    const user = auth.session?.user;
+    if (!user || user.id !== userId) return '';
+    const { data, error } = await sb.from('profiles').select('avatar_url').eq('id', userId).maybeSingle();
+    const saved = !error && data ? ((data as any).avatar_url as string | null) : null;
+    if (saved) return saved;
+    const meta = (user.user_metadata || {}) as Record<string, unknown>;
+    const google = (meta.avatar_url || meta.picture || '') as string;
+    return typeof google === 'string' ? google : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Copertina del profilo del cliente loggato ('' se non l'ha messa). */
+export async function loadMyCover(userId: string): Promise<string> {
+  const sb = getSupabase();
+  if (!sb || !userId) return '';
+  try {
+    const { data: auth } = await sb.auth.getSession();
+    if (auth.session?.user?.id !== userId) return '';
+    const { data, error } = await sb.from('profiles').select('cover_url').eq('id', userId).maybeSingle();
+    return !error && data ? ((data as any).cover_url as string) || '' : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Salva (o toglie, con '') la copertina del profilo del cliente loggato. */
+export async function saveMyCover(userId: string, url: string): Promise<void> {
+  await saveProfileImage(userId, 'cover_url', url);
+}
+
+/** Salva (o toglie, con '') la foto profilo del cliente loggato. */
+export async function saveMyAvatar(userId: string, url: string): Promise<void> {
+  await saveProfileImage(userId, 'avatar_url', url);
+}
+
+async function saveProfileImage(userId: string, col: 'avatar_url' | 'cover_url', url: string): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) throw new Error('Database non disponibile: riprova più tardi.');
+  const { data: auth } = await sb.auth.getSession();
+  if (auth.session?.user?.id !== userId) throw new Error('Per cambiare la foto devi aver fatto l’accesso.');
+  const { data: row, error: e1 } = await sb.from('profiles').select('id').eq('id', userId).maybeSingle();
+  if (e1) throw new Error('Foto non salvata: ' + e1.message);
+  const { error } = row
+    ? await sb.from('profiles').update({ [col]: url || null }).eq('id', userId)
+    : await sb.from('profiles').insert({ id: userId, [col]: url || null });
+  if (error) {
+    if (avatarMissing(error.message)) throw new Error('Foto profilo e copertina non ancora attive: va eseguito lo script avatar_profili.sql su Supabase.');
+    throw new Error('Immagine non salvata: ' + error.message);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Lista utenti (solo admin)
 // ---------------------------------------------------------------------------
 
@@ -117,6 +185,8 @@ export interface RegisteredUser {
   ordersTotal: number;
   lastOrderAt: string | null;
   isAdmin: boolean;
+  /** foto profilo (vuota se non l'ha messa) */
+  avatarUrl: string;
 }
 
 export async function adminListUsers(): Promise<RegisteredUser[]> {
@@ -130,7 +200,16 @@ export async function adminListUsers(): Promise<RegisteredUser[]> {
     if (/solo admin|42501|permission/i.test(error.message)) throw new Error('Devi essere entrato come amministratore.');
     throw new Error('Lista utenti non disponibile: ' + error.message);
   }
+  // foto profilo: lette a parte, così la lista funziona anche se la colonna non c'è ancora
+  const avatars = new Map<string, string>();
+  try {
+    const { data: av, error: avErr } = await sb.from('profiles').select('id, avatar_url').not('avatar_url', 'is', null);
+    if (!avErr) ((av as any[]) || []).forEach((a) => a.avatar_url && avatars.set(a.id, a.avatar_url));
+  } catch {
+    /* colonna non ancora creata */
+  }
   return ((data as any[]) || []).map((r) => ({
+    avatarUrl: avatars.get(r.id) || '',
     id: r.id,
     email: r.email || '',
     registeredAt: r.registered_at,

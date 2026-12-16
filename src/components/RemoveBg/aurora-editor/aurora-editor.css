@@ -1,0 +1,66 @@
+/* Aurora Image Editor (stile Photoshop CS5) */
+.cs{font-family:Tahoma,'Segoe UI',Verdana,Arial,sans-serif;font-size:11px;color:#000}
+.cs button{font:inherit;cursor:pointer;color:#000}
+.cs select,.cs input,.cs textarea{font:inherit;color:#000}
+.cs button:focus-visible,.cs input:focus-visible,.cs select:focus-visible,.cs textarea:focus-visible{outline:1px dotted #000;outline-offset:1px}
+.cs-btn{border:1px solid #7a7a7a;border-radius:3px;background:linear-gradient(180deg,#ffffff 0%,#ececec 45%,#d8d8d8 55%,#e4e4e4 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);color:#000;font-size:11px;font-weight:normal}
+.cs-btn:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#f6fbfe 0%,#e1f1fb 45%,#c3e3f7 55%,#d7edfa 100%)}
+.cs-btn:active,.cs-btn.on{border-color:#2c628b;background:linear-gradient(180deg,#e5f4fc 0%,#c4e5f6 45%,#98d1ef 55%,#b2dcf3 100%);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.cs-btn:disabled{opacity:.45}
+.cs-ic{border:1px solid transparent;border-radius:2px;background:transparent}
+.cs-ic:hover{border-color:#8c8c8c;background:linear-gradient(180deg,#f4f4f4,#dcdcdc)}
+.cs-ic:active{background:#bdbdbd;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.cs-tool{position:relative}
+.cs-tip{display:none;position:absolute;left:46px;top:50%;transform:translateY(-50%);z-index:9;width:210px;white-space:normal;line-height:1.35;background:#ffffe1;color:#000;border:1px solid #767676;padding:4px 6px;font-size:11px;font-weight:normal;box-shadow:2px 2px 3px rgba(0,0,0,.3);text-align:left}
+@media (hover:hover){.cs-tool:hover .cs-tip{display:block}}
+.cs .chk{background-color:#ffffff;background-image:linear-gradient(45deg,#cccccc 25%,transparent 25%,transparent 75%,#cccccc 75%),linear-gradient(45deg,#cccccc 25%,transparent 25%,transparent 75%,#cccccc 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.cs-range{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;margin:0}
+.cs-range::-webkit-slider-runnable-track{height:3px;background:linear-gradient(#7d7d7d,#b5b5b5);border:1px solid #626262}
+.cs-range::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:10px;margin-top:2px;background:#1e1e1e;clip-path:polygon(50% 0,100% 100%,0 100%);border:0}
+.cs-range::-moz-range-track{height:3px;background:linear-gradient(#7d7d7d,#b5b5b5);border:1px solid #626262}
+.cs-range::-moz-range-thumb{width:11px;height:10px;background:#1e1e1e;clip-path:polygon(50% 0,100% 100%,0 100%);border:0;border-radius:0;transform:translateY(6px)}
+.cs-num{display:inline-block;min-width:44px;height:18px;line-height:18px;padding:0 4px;background:#fff;border:1px solid #8c8c8c;box-shadow:inset 1px 1px 0 #c4c4c4;text-align:right;font-size:11px;box-sizing:border-box}
+.cs-in{height:20px;padding:0 4px;background:#fff;border:1px solid #8c8c8c;box-shadow:inset 1px 1px 0 #c4c4c4;font-size:11px;box-sizing:border-box;border-radius:0}
+.cs-sel-in{height:20px;padding:0 2px;background:linear-gradient(180deg,#ffffff,#e4e4e4);border:1px solid #8c8c8c;font-size:11px;border-radius:2px}
+.cs-col{width:30px;height:20px;padding:0;border:1px solid #6f6f6f;background:#fff;cursor:pointer}
+.cs-cb{width:13px;height:13px;flex:none;box-sizing:border-box;border:1px solid #707070;background:linear-gradient(135deg,#dcdcdc,#ffffff);display:inline-flex;align-items:center;justify-content:center}
+.cs-tab{height:24px;align-self:end;border:1px solid transparent;border-bottom:0;border-radius:3px 3px 0 0;background:transparent;font-size:11px;color:#2b2b2b;padding:0 9px}
+.cs-tab.on{background:#d6d6d6;border-color:#8c8c8c;color:#000;height:26px}
+.cs-tab:not(.on):hover{color:#000;background:rgba(255,255,255,.25)}
+.cs-sel{background:#3875d7!important;color:#fff!important;border-color:#2d5ea9!important}
+.cs-row{display:flex;align-items:center;gap:6px}
+.cs-lay{height:36px;display:flex;align-items:center;gap:6px;padding:0 4px;border-bottom:1px solid #c8c8c8;background:#ffffff;cursor:pointer}
+.cs-lay.on{background:#3875d7;color:#fff}
+.cs-eye{width:20px;height:20px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid #b5b5b5;background:#f2f2f2;padding:0}
+.cs-thumb{width:34px;height:26px;flex:none;border:1px solid #8c8c8c;background-color:#fff;background-size:contain;background-repeat:no-repeat;background-position:center}
+.cs-fx{font-style:italic;font-weight:bold;font-family:Georgia,serif;font-size:12px}
+.cs-dlg{position:absolute;inset:0;z-index:20;background:transparent;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.cs-dlg>.cs-win{pointer-events:auto;margin-bottom:6px}
+.cs-win{width:372px;max-width:calc(100% - 12px);max-height:820px;background:#d6d6d6;border:1px solid #5a5a5a;box-shadow:3px 3px 10px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.cs-wtit{height:24px;flex:none;display:flex;align-items:center;padding:0 8px;background:linear-gradient(180deg,#5e5e5e,#3d3d3d);color:#fff;font-weight:bold;font-size:11px}
+.cs-grp{border:1px solid #a8a8a8;padding:8px;position:relative;margin-top:8px}
+.cs-grp>b{position:absolute;top:-8px;left:6px;background:#d6d6d6;padding:0 3px;font-weight:normal}
+.cs-sty{height:22px;display:flex;align-items:center;gap:6px;padding:0 4px;border:0;background:transparent;text-align:left;width:100%}
+.cs-sty.on{background:#3875d7;color:#fff}
+.cs-splash{position:relative;width:350px;max-width:calc(100% - 28px);min-height:250px;overflow:hidden;background:linear-gradient(160deg,#173b66 0%,#0c2242 42%,#050d1a 100%);border:1px solid #000;box-shadow:0 0 0 1px rgba(120,170,230,.25) inset,0 18px 40px rgba(0,0,0,.65)}
+.cs-sp-glow{position:absolute;right:-90px;top:-110px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(110,190,255,.55) 0%,rgba(60,130,220,.18) 38%,rgba(0,0,0,0) 70%)}
+.cs-sp-rays{position:absolute;inset:0;background:repeating-linear-gradient(120deg,rgba(255,255,255,0) 0 22px,rgba(150,200,255,.035) 22px 24px),linear-gradient(120deg,rgba(255,255,255,0) 45%,rgba(170,215,255,.09) 55%,rgba(255,255,255,0) 66%)}
+.cs-sp-bar{height:7px;border:1px solid #02060c;background:linear-gradient(180deg,#07111f,#122540);box-shadow:0 1px 0 rgba(255,255,255,.08)}
+.cs-sp-fill{height:100%;background:linear-gradient(180deg,#9fdcff 0%,#3aa6f0 45%,#1868c2 100%);box-shadow:0 0 6px rgba(90,180,255,.7);transition:width .28s ease;position:relative;overflow:hidden}
+.cs-sp-fill:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));width:40%;animation:csShine 1.1s linear infinite}
+@keyframes csShine{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){.cs-sp-fill:after{animation:none}}
+.cs-lay.fut{color:#8a8a8a;font-style:italic}
+.cs-mb{height:22px;border:1px solid transparent;background:transparent;padding:0 6px;font-size:11px;border-radius:2px;flex:none}
+.cs-mb:hover{border-color:#8c8c8c;background:linear-gradient(180deg,#fdfdfd,#e2e2e2)}
+.cs-mb.on{background:#3875d7;border-color:#2d5ea9;color:#fff!important}
+.cs-menu{position:absolute;z-index:31;background:#f2f2f2;border:1px solid #6e6e6e;box-shadow:3px 3px 6px rgba(0,0,0,.35);padding:2px 0;max-height:calc(100% - 96px);overflow:auto}
+.cs-mi{width:100%;height:24px;display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:0 10px 0 22px;text-align:left;font-size:11px;white-space:nowrap}
+.cs-mi:hover{background:#3875d7;color:#fff!important}
+.cs-mi:hover .cs-mk{color:#fff}
+.cs-mk{margin-left:auto;padding-left:14px;color:#5a5a5a;font-size:11px}
+.cs-mh{height:20px;display:flex;align-items:center;padding:0 8px;font-weight:bold;color:#3c3c3c;background:#e2e2e2;border-top:1px solid #cfcfcf;border-bottom:1px solid #cfcfcf;margin:2px 0}
+.cs-ms{height:1px;background:#c4c4c4;margin:3px 4px 3px 20px}
+.cs-sw{position:absolute;display:block;width:22px;height:22px;border:1px solid #000;box-shadow:inset 0 0 0 1px #fff;cursor:pointer;border-radius:0}
+.cs-colbox{position:relative;display:inline-block;flex:none;width:30px;height:20px;border:1px solid #6f6f6f;box-shadow:inset 0 0 0 1px #ffffff;cursor:pointer;border-radius:0}
+.cs-sw input,.cs-colbox input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}

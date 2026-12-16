@@ -53,7 +53,7 @@ export interface NuovaShellProps {
   comparedCount: number;
   chatUnread: number;
   isAdmin: boolean;
-  currentUser: { name?: string; avatarInitials?: string } | null;
+  currentUser: { name?: string; avatarInitials?: string; avatarUrl?: string } | null;
   onLogout: () => void;
   minimumOrderEur: number;
   cardEnv: CardEnv;
@@ -423,7 +423,7 @@ export const NuovaShell: React.FC<NuovaShellProps> = (p) => {
         </div>
         {p.currentUser ? (
           <div className="n-dacc">
-            <span className="n-av">{initials}</span>
+            <span className="n-av">{p.currentUser.avatarUrl ? <img src={p.currentUser.avatarUrl} alt="" referrerPolicy="no-referrer" /> : initials}</span>
             <button type="button" style={{ textAlign: 'left', minWidth: 0 }} onClick={() => { setDrawer(false); p.onOpenProfile(); }}>
               <b style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.currentUser.name}</b>
               <small>Il mio profilo</small>

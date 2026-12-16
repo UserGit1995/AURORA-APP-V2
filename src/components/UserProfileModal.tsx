@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
-import { X, Building2, User, Mail, Phone, FileText, CheckCircle2, Shield, TrendingUp, Activity, CreditCard, Download, Calendar, Layers, ArrowUpRight, LogIn, LogOut, ShoppingBag, Star } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { fileToAvatar, fileToCover } from '../utils/avatarImage';
+import { Camera, ImagePlus, X, Building2, User, Mail, Phone, FileText, CheckCircle2, Shield, TrendingUp, Activity, CreditCard, Download, Calendar, Layers, ArrowUpRight, LogIn, LogOut, ShoppingBag, Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PurchaseVelocityChart } from './PurchaseVelocityChart';
 import { useAdmin } from '../context/AdminContext';
+import './profilo-chiaro.css';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -11,8 +13,64 @@ interface UserProfileModalProps {
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onClose, onOpenLogin }) => {
-  const { currentUser, logout } = useAdmin();
+  const { currentUser, logout, setMyAvatar, setMyCover, isAdmin } = useAdmin();
   const [activeProfileTab, setActiveProfileTab] = useState<'velocity' | 'company' | 'credit'>('velocity');
+  const fotoRef = useRef<HTMLInputElement>(null);
+  const [fotoBusy, setFotoBusy] = useState(false);
+  const [fotoMsg, setFotoMsg] = useState('');
+  const puoFoto = !!currentUser && !isAdmin;
+  const cambiaFoto = async (f: File | undefined) => {
+    if (!f) return;
+    setFotoBusy(true);
+    setFotoMsg('');
+    try {
+      await setMyAvatar(await fileToAvatar(f, 256));
+      setFotoMsg('Foto profilo aggiornata.');
+    } catch (e) {
+      setFotoMsg((e as Error).message);
+    } finally {
+      setFotoBusy(false);
+    }
+  };
+  const copRef = useRef<HTMLInputElement>(null);
+  const [copBusy, setCopBusy] = useState(false);
+  const cambiaCopertina = async (f: File | undefined) => {
+    if (!f) return;
+    setCopBusy(true);
+    setFotoMsg('');
+    try {
+      await setMyCover(await fileToCover(f));
+      setFotoMsg('Copertina aggiornata.');
+    } catch (e) {
+      setFotoMsg((e as Error).message);
+    } finally {
+      setCopBusy(false);
+    }
+  };
+  const togliCopertina = async () => {
+    setCopBusy(true);
+    setFotoMsg('');
+    try {
+      await setMyCover('');
+      setFotoMsg('Copertina tolta.');
+    } catch (e) {
+      setFotoMsg((e as Error).message);
+    } finally {
+      setCopBusy(false);
+    }
+  };
+  const togliFoto = async () => {
+    setFotoBusy(true);
+    setFotoMsg('');
+    try {
+      await setMyAvatar('');
+      setFotoMsg('Foto profilo tolta.');
+    } catch (e) {
+      setFotoMsg((e as Error).message);
+    } finally {
+      setFotoBusy(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -32,320 +90,266 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
     avatarInitials: 'VI',
   };
 
+  const tabs: { id: 'velocity' | 'company' | 'credit'; domId: string; label: string; icon: React.ReactNode; badge?: string }[] = [
+    { id: 'velocity', domId: 'tab-purchase-velocity', label: 'Panoramica Acquisti & Frequenza', icon: <Activity className="w-4 h-4" />, badge: 'Attivo' },
+    { id: 'company', domId: 'tab-company-profile', label: isPrivate ? 'Dati Account & Spedizione' : 'Dati Azienda & Fatturazione', icon: isPrivate ? <User className="w-4 h-4" /> : <Building2 className="w-4 h-4" /> },
+    { id: 'credit', domId: 'tab-credit-terms', label: 'Vantaggi & Condizioni', icon: <CreditCard className="w-4 h-4" /> },
+  ];
+
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-xs overflow-y-auto animate-in fade-in"
-      onClick={onClose}
-    >
-      <div 
-        className="relative w-full max-w-4xl bg-[#0d1420] border border-[#1c2433] rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Profile Top Navigation Bar */}
-        <div className="p-4 sm:p-5 border-b border-[#1c2433] bg-[#0d1420] flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284c7] to-[#0369a1] text-white flex items-center justify-center font-bold text-lg shadow-lg shadow-sky-950/60 border border-sky-400/30 shrink-0">
-              {displayUser.avatarInitials || displayUser.name.substring(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base sm:text-lg font-bold text-white">
-                  {displayUser.name}
-                </h3>
-                <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10.5px] font-semibold border border-sky-500/30 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-sky-400" />
-                  {isSuperAdmin
-                    ? '⚡ Amministratore'
-                    : isPrivate
-                    ? 'Cliente Registrato (Casalinghi & Casa)'
-                    : 'Attività / Fornitore B2B'}
-                </span>
+    <div className="pf-wrap" onClick={onClose}>
+      <section className="pf" role="dialog" aria-modal="true" aria-label="Il mio profilo" onClick={(e) => e.stopPropagation()}>
+        <div className="pf-head">
+          <h3>{currentUser ? 'Il mio profilo' : 'Profilo'}</h3>
+          <button
+            id="close-user-profile-modal-btn"
+            type="button"
+            onClick={onClose}
+            className="pf-x"
+            title="Chiudi pannello profilo"
+            aria-label="Chiudi"
+          >
+            <X className="w-[18px] h-[18px]" />
+          </button>
+        </div>
+
+        <div className="pf-body">
+          {/* Copertina del profilo (es. insegna o logo dell'attività) */}
+          {puoFoto && (
+            <div
+              className={`pf-cover${currentUser?.coverUrl ? ' has' : ''}`}
+              style={currentUser?.coverUrl ? { backgroundImage: `url("${currentUser.coverUrl}")` } : undefined}
+            >
+              {!currentUser?.coverUrl && (
+                <p className="pf-cover-empty">Aggiungi una copertina: la foto della tua insegna o il logo della tua attività</p>
+              )}
+              <div className="pf-cover-btns">
+                {currentUser?.coverUrl && !copBusy && (
+                  <button type="button" onClick={togliCopertina}>Togli</button>
+                )}
+                <button type="button" disabled={copBusy} onClick={() => copRef.current?.click()}>
+                  <ImagePlus className="w-4 h-4" />
+                  {copBusy ? 'Salvo…' : currentUser?.coverUrl ? 'Cambia copertina' : 'Aggiungi copertina'}
+                </button>
               </div>
-              <p className="text-xs text-slate-400 font-mono mt-0.5">
+              <input ref={copRef} type="file" accept="image/*" hidden onChange={(e) => { cambiaCopertina(e.target.files?.[0]); e.target.value = ''; }} />
+            </div>
+          )}
+
+          {/* Dati principali */}
+          <div className={`pf-id${puoFoto ? ' over' : ''}`}>
+            <button
+              type="button"
+              disabled={!puoFoto || fotoBusy}
+              onClick={() => fotoRef.current?.click()}
+              title={puoFoto ? 'Cambia la foto profilo' : undefined}
+              aria-label={puoFoto ? 'Cambia la foto profilo' : 'Avatar'}
+              className="pf-av"
+            >
+              {currentUser?.avatarUrl ? (
+                <img src={currentUser.avatarUrl} alt="" referrerPolicy="no-referrer" />
+              ) : (
+                <span>{displayUser.avatarInitials || displayUser.name.substring(0, 2).toUpperCase()}</span>
+              )}
+              {puoFoto && (
+                <i className="pf-cam"><Camera className="w-3.5 h-3.5" /></i>
+              )}
+            </button>
+            {puoFoto && (
+              <input ref={fotoRef} type="file" accept="image/*" hidden onChange={(e) => { cambiaFoto(e.target.files?.[0]); e.target.value = ''; }} />
+            )}
+            <div className="pf-id-tx">
+              <p className="pf-cat">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {isSuperAdmin
+                  ? '⚡ Amministratore'
+                  : isPrivate
+                  ? 'Cliente Registrato (Casalinghi & Casa)'
+                  : 'Attività / Fornitore B2B'}
+              </p>
+              <h2>{displayUser.name}</h2>
+              <p className="pf-meta">
                 {displayUser.company && (
                   <>
-                    <span className="text-slate-300 font-sans font-medium">{displayUser.company}</span> •{' '}
+                    <b>{displayUser.company}</b> ·{' '}
                   </>
                 )}
-                Email: <span className="text-sky-300">{displayUser.email}</span>
-                {displayUser.piva && (
-                  <>
-                    {' '}• P.IVA: <span className="text-slate-400">{displayUser.piva}</span>
-                  </>
-                )}
+                Email: {displayUser.email}
+                {displayUser.piva && <> · P.IVA: {displayUser.piva}</>}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {currentUser ? (
-              <button
-                id="profile-logout-btn"
-                type="button"
-                onClick={() => {
-                  logout();
-                  onClose();
-                }}
-                className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Esci</span>
+          {puoFoto && (
+            <div className="pf-acts">
+              <button type="button" disabled={fotoBusy} onClick={() => fotoRef.current?.click()}>
+                <Camera className="w-4 h-4" />
+                {fotoBusy ? 'Salvo la foto…' : currentUser?.avatarUrl ? 'Cambia foto' : 'Aggiungi foto profilo'}
               </button>
-            ) : (
+              {currentUser?.avatarUrl && !fotoBusy && (
+                <button type="button" onClick={togliFoto}>Togli foto</button>
+              )}
+            </div>
+          )}
+          {fotoMsg && <p className="pf-msg">{fotoMsg}</p>}
+
+          {/* Schede */}
+          <div className="pf-tabs" role="tablist">
+            {tabs.map((t) => (
               <button
-                id="profile-login-btn"
+                key={t.id}
+                id={t.domId}
                 type="button"
-                onClick={() => {
-                  onClose();
-                  if (onOpenLogin) onOpenLogin();
-                }}
-                className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                role="tab"
+                aria-selected={activeProfileTab === t.id}
+                onClick={() => setActiveProfileTab(t.id)}
+                className={activeProfileTab === t.id ? 'on' : ''}
               >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Accedi / Registrati</span>
+                {t.icon}
+                <span>{t.label}</span>
+                {t.badge && <em>{t.badge}</em>}
               </button>
+            ))}
+          </div>
+
+          <div className="pf-content">
+            {activeProfileTab === 'velocity' && (
+              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="pf-stack">
+                <div className="pf-specs three">
+                  <div>
+                    <small>Tipologia Profilo</small>
+                    <b>{isPrivate ? 'Cliente Privato (Casa)' : isSuperAdmin ? 'Amministrazione' : 'Attività / Fornitore'}</b>
+                    <span className="blu">Listino Scontato Applicato</span>
+                  </div>
+                  <div>
+                    <small>Stato Account</small>
+                    <b className="ok">Verificato & Attivo</b>
+                    <span>Spedizioni Prioritarie</span>
+                  </div>
+                  <div>
+                    <small>Sconto Fedeltà Registrati</small>
+                    <b className="blu">-10% su tutto il catalogo</b>
+                    <span>Automatico al carrello</span>
+                  </div>
+                </div>
+
+                {/* Purchase Velocity AI Interactive Module */}
+                <div className="pf-chart">
+                  <PurchaseVelocityChart />
+                </div>
+              </motion.div>
             )}
 
-            <button
-              id="close-user-profile-modal-btn"
-              onClick={onClose}
-              className="p-2 rounded-full bg-[#0d1420] text-slate-400 hover:text-white border border-[#1c2433] transition-colors"
-              title="Chiudi pannello profilo"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            {activeProfileTab === 'company' && (
+              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="pf-stack">
+                <div className="pf-specs two">
+                  <div className="ic">
+                    <i><User className="w-5 h-5" /></i>
+                    <span className="tx">
+                      <small>{isPrivate ? 'Nome e Cognome' : 'Referente Principale'}</small>
+                      <b>{displayUser.name}</b>
+                      <span>{isPrivate ? 'Acquisti Personali e Casalinghi' : 'Responsabile Acquisti & Forniture'}</span>
+                    </span>
+                  </div>
+
+                  <div className="ic">
+                    <i><Mail className="w-5 h-5" /></i>
+                    <span className="tx">
+                      <small>Email di Contatto</small>
+                      <b>{displayUser.email}</b>
+                      <span className="ok">Verificata per notifiche ordini</span>
+                    </span>
+                  </div>
+
+                  {displayUser.piva && (
+                    <div className="ic">
+                      <i><FileText className="w-5 h-5" /></i>
+                      <span className="tx">
+                        <small>Dati Fiscali / P.IVA</small>
+                        <b>P.IVA / CF: {displayUser.piva}</b>
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="ic">
+                    <i>{isPrivate ? <ShoppingBag className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}</i>
+                    <span className="tx">
+                      <small>{isPrivate ? 'Destinazione Principale' : 'Sede Attività'}</small>
+                      <b>{displayUser.address || 'Italia'}</b>
+                      <span>{displayUser.city || 'Consegna rapida espressa'}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Delivery Terms */}
+                <div className="pf-dlv">
+                  <i><Shield className="w-5 h-5" /></i>
+                  <span>
+                    <b>Condizioni Fornitura & Spedizione AURORA</b>
+                    <small>Tutti i prodotti di detergenza, carta, igiene persona e casalinghi sono spediti con imballi anti-rottura protetti e tracciamento espresso h24.</small>
+                  </span>
+                </div>
+              </motion.div>
+            )}
+
+            {activeProfileTab === 'credit' && (
+              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="pf-stack">
+                <div className="pf-specs three">
+                  <div>
+                    <small>Sconto Registrato</small>
+                    <b className="big ok">-10% Dedicato</b>
+                    <span>Attivo su catalogo casalinghi</span>
+                  </div>
+                  <div>
+                    <small>Spedizione</small>
+                    <b className="big blu">Gratis su Roma</b>
+                    <span>Roma città gratis 24/48h · provincia di Roma e resto del Lazio € 3,50 · Italia € 6,90 · esclusi sabato e domenica</span>
+                  </div>
+                  <div>
+                    <small>Garanzia Reso</small>
+                    <b className="big">30 Giorni</b>
+                    <span>Sostituzione rapida prodotti</span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
           </div>
-        </div>
-
-        {/* Tab Switcher Headers */}
-        <div className="px-4 sm:px-6 pt-3 border-b border-[#1c2433] bg-[#0d1420] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
-          <button
-            id="tab-purchase-velocity"
-            type="button"
-            onClick={() => setActiveProfileTab('velocity')}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all whitespace-nowrap ${
-              activeProfileTab === 'velocity'
-                ? 'border-sky-400 text-sky-300 bg-sky-500/10 rounded-t-xl'
-                : 'border-transparent text-slate-400 hover:text-slate-300'
-            }`}
-          >
-            <Activity className="w-4 h-4 text-sky-400" />
-            <span>Panoramica Acquisti & Frequenza</span>
-            <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-500/20 text-emerald-300 font-mono">
-              Attivo
-            </span>
-          </button>
-
-          <button
-            id="tab-company-profile"
-            type="button"
-            onClick={() => setActiveProfileTab('company')}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all whitespace-nowrap ${
-              activeProfileTab === 'company'
-                ? 'border-sky-400 text-sky-300 bg-sky-500/10 rounded-t-xl'
-                : 'border-transparent text-slate-400 hover:text-slate-300'
-            }`}
-          >
-            {isPrivate ? <User className="w-4 h-4 text-sky-400" /> : <Building2 className="w-4 h-4 text-sky-400" />}
-            <span>{isPrivate ? 'Dati Account & Spedizione' : 'Dati Azienda & Fatturazione'}</span>
-          </button>
-
-          <button
-            id="tab-credit-terms"
-            type="button"
-            onClick={() => setActiveProfileTab('credit')}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all whitespace-nowrap ${
-              activeProfileTab === 'credit'
-                ? 'border-sky-400 text-sky-300 bg-sky-500/10 rounded-t-xl'
-                : 'border-transparent text-slate-400 hover:text-slate-300'
-            }`}
-          >
-            <CreditCard className="w-4 h-4 text-sky-400" />
-            <span>Vantaggi & Condizioni</span>
-          </button>
-        </div>
-
-        {/* Tab Content Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
-          {activeProfileTab === 'velocity' && (
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="bg-[#0d1420] border border-[#1c2433] p-4 rounded-2xl">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Tipologia Profilo
-                  </span>
-                  <div className="text-lg font-bold text-white mt-1 flex items-center gap-2">
-                    {isPrivate ? 'Cliente Privato (Casa)' : isSuperAdmin ? 'Amministrazione' : 'Attività / Fornitore'}
-                  </div>
-                  <span className="text-xs text-sky-400 block mt-0.5">Listino Scontato Applicato</span>
-                </div>
-
-                <div className="bg-[#0d1420] border border-[#1c2433] p-4 rounded-2xl">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Stato Account
-                  </span>
-                  <div className="text-lg font-bold text-emerald-400 mt-1">Verificato & Attivo</div>
-                  <span className="text-xs text-slate-400 block mt-0.5">Spedizioni Prioritarie</span>
-                </div>
-
-                <div className="bg-[#0d1420] border border-[#1c2433] p-4 rounded-2xl">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Sconto Fedeltà Registrati
-                  </span>
-                  <div className="text-lg font-bold text-sky-300 mt-1">-10% su tutto il catalogo</div>
-                  <span className="text-xs text-slate-400 block mt-0.5">Automatico al carrello</span>
-                </div>
-              </div>
-
-              {/* Purchase Velocity AI Interactive Module */}
-              <div className="bg-[#0d1420] border border-[#1c2433] rounded-2xl p-4 sm:p-5">
-                <PurchaseVelocityChart />
-              </div>
-            </motion.div>
-          )}
-
-          {activeProfileTab === 'company' && (
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-4"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="bg-[#0d1420] border border-[#1c2433] p-4 rounded-2xl flex items-start gap-3.5">
-                  <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400 shrink-0">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                      {isPrivate ? 'Nome e Cognome' : 'Referente Principale'}
-                    </span>
-                    <span className="text-sm text-slate-100 font-bold block mt-0.5">
-                      {displayUser.name}
-                    </span>
-                    <span className="text-xs text-slate-400 block mt-0.5">
-                      {isPrivate ? 'Acquisti Personali e Casalinghi' : 'Responsabile Acquisti & Forniture'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="bg-[#0d1420] border border-[#1c2433] p-4 rounded-2xl flex items-start gap-3.5">
-                  <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400 shrink-0">
-                    <Mail className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                      Email di Contatto
-                    </span>
-                    <span className="text-sm text-slate-100 font-bold font-mono block mt-0.5">
-                      {displayUser.email}
-                    </span>
-                    <span className="text-xs text-emerald-400 block mt-0.5">Verificata per notifiche ordini</span>
-                  </div>
-                </div>
-
-                {displayUser.piva && (
-                  <div className="bg-[#0d1420] border border-[#1c2433] p-4 rounded-2xl flex items-start gap-3.5">
-                    <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400 shrink-0">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                        Dati Fiscali / P.IVA
-                      </span>
-                      <span className="text-xs text-slate-300 font-bold block mt-0.5">
-                        P.IVA / CF: <strong className="font-mono text-sky-300">{displayUser.piva}</strong>
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="bg-[#0d1420] border border-[#1c2433] p-4 rounded-2xl flex items-start gap-3.5">
-                  <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400 shrink-0">
-                    {isPrivate ? <ShoppingBag className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                      {isPrivate ? 'Destinazione Principale' : 'Sede Attività'}
-                    </span>
-                    <span className="text-xs text-slate-300 font-bold block mt-0.5">
-                      {displayUser.address || 'Italia'}
-                    </span>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">
-                      {displayUser.city || 'Consegna rapida espressa'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Delivery Terms */}
-              <div className="bg-[#0d1420] border border-[#1c2433] p-4 rounded-2xl space-y-2">
-                <h4 className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-sky-400" /> Condizioni Fornitura & Spedizione AURORA
-                </h4>
-                <p className="text-slate-400 text-xs leading-relaxed">
-                  Tutti i prodotti di detergenza, carta, igiene persona e casalinghi sono spediti con imballi anti-rottura protetti e tracciamento espresso h24.
-                </p>
-              </div>
-            </motion.div>
-          )}
-
-          {activeProfileTab === 'credit' && (
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-4 text-xs"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="bg-[#0d1420] border border-emerald-500/30 p-4 rounded-2xl">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">
-                    Sconto Registrato
-                  </span>
-                  <div className="text-xl font-bold text-emerald-400 mt-1">-10% Dedicato</div>
-                  <span className="text-[11px] text-slate-400 block mt-0.5">Attivo su catalogo casalinghi</span>
-                </div>
-
-                <div className="bg-[#0d1420] border border-sky-500/30 p-4 rounded-2xl">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">
-                    Spedizione
-                  </span>
-                  <div className="text-xl font-bold text-sky-300 mt-1">Gratis su Roma</div>
-                  <span className="text-[11px] text-slate-400 block mt-0.5">Roma città gratis 24/48h · provincia di Roma e resto del Lazio € 3,50 · Italia € 6,90 · esclusi sabato e domenica</span>
-                </div>
-
-                <div className="bg-[#0d1420] border border-purple-500/30 p-4 rounded-2xl">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">
-                    Garanzia Reso
-                  </span>
-                  <div className="text-xl font-bold text-purple-300 mt-1">30 Giorni</div>
-                  <span className="text-[11px] text-slate-400 block mt-0.5">Sostituzione rapida prodotti</span>
-                </div>
-              </div>
-            </motion.div>
-          )}
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-[#0d1420] border-t border-[#1c2433] flex items-center justify-between gap-3 shrink-0">
-          <div className="text-xs text-slate-400 flex items-center gap-2">
-            <Shield className="w-4 h-4 text-sky-400" />
-            <span>AURORA Casalinghi • Piattaforma Ufficiale</span>
-          </div>
-          <button
-            id="profile-footer-close-btn"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs transition-colors cursor-pointer"
-          >
+        <div className="pf-foot">
+          {currentUser ? (
+            <button
+              id="profile-logout-btn"
+              type="button"
+              onClick={() => {
+                logout();
+                onClose();
+              }}
+              className="pf-btn gh out"
+            >
+              <LogOut className="w-[18px] h-[18px]" />
+              <span>Esci</span>
+            </button>
+          ) : (
+            <button
+              id="profile-login-btn"
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onOpenLogin) onOpenLogin();
+              }}
+              className="pf-btn gh"
+            >
+              <LogIn className="w-[18px] h-[18px]" />
+              <span>Accedi / Registrati</span>
+            </button>
+          )}
+          <button id="profile-footer-close-btn" type="button" onClick={onClose} className="pf-btn dark">
             Chiudi
           </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 };
