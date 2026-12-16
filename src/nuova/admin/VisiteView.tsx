@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { IconeRiga } from './iconeVisite';
 import { Ic, vib } from '../Icona';
 import { getSupabase } from '../../services/supabase';
 import { segnaNonContare } from '../../utils/trackVisit';
@@ -56,14 +57,14 @@ function classifica(list: Visita[], key: (v: Visita) => string, n = 10) {
   return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
 }
 
-const Classifica: React.FC<{ titolo: string; righe: [string, number][]; tot: number }> = ({ titolo, righe, tot }) => (
+const Classifica: React.FC<{ titolo: string; righe: [string, number][]; tot: number; icone?: boolean }> = ({ titolo, righe, tot, icone }) => (
   <div className="a-card a-list">
     <div className="a-ch"><h2>{titolo}</h2></div>
     {righe.length === 0 && <div className="a-empty">Nessun dato.</div>}
     {righe.map(([k, n]) => (
       <div key={k} className="a-row">
         <span className="a-tx">
-          <b>{k}</b>
+          <b style={icone ? { display: 'flex', alignItems: 'center' } : undefined}>{icone && <IconeRiga testo={k} />}{k}</b>
           <span className="a-bar"><i style={{ width: `${Math.max(3, (n / Math.max(1, tot)) * 100)}%` }} /></span>
         </span>
         <span style={{ font: '600 14px var(--display)' }}>{n.toLocaleString('it-IT')}</span>
@@ -203,8 +204,8 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
       {rows && (
         <>
           <div className="a-split" style={{ marginTop: 14 }}>
-            <Classifica titolo="Dispositivi" righe={classifica(nel, (v) => v.dispositivo || '')} tot={nel.length} />
-            <Classifica titolo="Sistemi" righe={classifica(nel, (v) => [v.sistema, v.browser].filter(Boolean).join(' · '))} tot={nel.length} />
+            <Classifica titolo="Dispositivi" icone righe={classifica(nel, (v) => v.dispositivo || '')} tot={nel.length} />
+            <Classifica titolo="Sistemi" icone righe={classifica(nel, (v) => [v.sistema, v.browser].filter(Boolean).join(' · '))} tot={nel.length} />
           </div>
 
           <div className="a-tool" style={{ marginTop: 14 }}>
