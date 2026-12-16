@@ -1751,14 +1751,83 @@ export class LogicaEditor extends React.Component {
     const t = this.esporta(), c = nuovaTela(t.width, t.height), g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(t, 0, 0);
     c.toBlob((b) => { this.scarica(b, this.nomeFile('jpg')); this.avviso('Foto salvata come JPEG.'); }, 'image/jpeg', q / 100);
   }
-  scegliFile(cb) {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
-    i.onchange = () => { const f = i.files && i.files[0]; if (f) cb(URL.createObjectURL(f), f.name.replace(/\.[^.]+$/, '')); };
+  scegliFile(cb, progetti) {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = progetti ? 'image/*,.aurora,application/json' : 'image/*';
+    i.onchange = () => {
+      const f = i.files && i.files[0]; if (!f) return;
+      if (progetti && /\.(aurora|json)$/i.test(f.name)) { this.apriProgetto(f); return; }
+      cb(URL.createObjectURL(f), f.name.replace(/\.[^.]+$/, ''));
+    };
     i.click();
+  }
+  // ---- WebP (immagini trasparenti più leggere del PNG) ----
+  salvaWebp(q) {
+    if (!this.livelli.length) return;
+    this.setState({ menu: '' });
+    this.esporta().toBlob((b) => {
+      if (!b || b.type !== 'image/webp') { this.avviso('Questo browser non sa creare file WebP (succede su Safari di iPhone): usa Chrome, oppure salva in PNG.', 8000); return; }
+      this.scarica(b, this.nomeFile('webp')); this.avviso('Foto salvata come WebP.');
+    }, 'image/webp', q / 100);
+  }
+  dlgWebp() { this.dialogoSemplice('Opzioni WebP', [{ k: 'q', n: 'Qualità', t: 'num', min: 10, max: 100, u: '%' }], { q: 90 }, (p) => this.salvaWebp(p.q)); }
+  // ---- PDF ----
+  async salvaPdf() {
+    if (!this.livelli.length) return;
+    this.setState({ menu: '', msg: 'Creo il PDF...' });
+    try {
+      const { jsPDF } = await import('jspdf');
+      const t = this.esporta(), w = t.width, h = t.height;
+      const pdf = new jsPDF({ orientation: w >= h ? 'landscape' : 'portrait', unit: 'px', format: [w, h], hotfixes: ['px_scaling'], compress: true });
+      pdf.addImage(t.toDataURL('image/png'), 'PNG', 0, 0, w, h, undefined, 'FAST');
+      this.scarica(pdf.output('blob'), this.nomeFile('pdf'));
+      this.avviso('Foto salvata come PDF.');
+    } catch (e) { this.avviso('PDF non creato: ' + ((e && e.message) || 'errore'), 7000); }
+  }
+  // ---- Progetto modificabile (livelli, testi, stili: si riapre e si continua) ----
+  salvaProgetto() {
+    if (!this.livelli.length) return;
+    this.setState({ menu: '' });
+    const tela = (c) => (c && c.toDataURL ? { __tela: c.toDataURL('image/png') } : c);
+    const livelli = this.livelli.map((l) => {
+      const o = {};
+      for (const k of Object.keys(l)) { if (k === '_c' || k === 'sporco') continue; o[k] = tela(l[k]); }
+      return o;
+    });
+    const s = this.state;
+    const dati = { formato: 'aurora-image-editor', versione: 1, doc: this.doc, titolo: s.titolo, codice: s.codice, bd: s.bd, color: s.color, grad: s.grad, sel: s.sel, livelli };
+    this.scarica(new Blob([JSON.stringify(dati)], { type: 'application/json' }), this.nomeFile('aurora'));
+    this.avviso('Progetto salvato: riaprilo con File › Apri per continuare a modificarlo.', 6000);
+  }
+  async apriProgetto(f) {
+    this.setState({ menu: '', msg: 'Apro il progetto...' });
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || d.formato !== 'aurora-image-editor' || !Array.isArray(d.livelli)) throw new Error('questo file non è un progetto Aurora Image Editor');
+      const daTela = (v) => new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const c = nuovaTela(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); ok(c); }; im.onerror = () => ko(new Error('immagine del progetto rovinata')); im.src = v.__tela; });
+      const livelli = [];
+      for (const l of d.livelli) {
+        const o = {};
+        for (const k of Object.keys(l)) { const v = l[k]; o[k] = v && typeof v === 'object' && typeof v.__tela === 'string' ? await daTela(v) : v; }
+        o._c = null; o.sporco = true;
+        livelli.push(o);
+      }
+      for (const l of livelli) { const n = parseInt(String(l.id).replace(/\D/g, ''), 10); if (n >= _id) _id = n + 1; }
+      this.doc = { w: d.doc.w, h: d.doc.h };
+      this.livelli = livelli;
+      this.hist = []; this.hi = -1; this.lim = null; this.sel = null; this.cropR = null; this.trac = null; this.cloneSrc = null;
+      const sel = livelli.find((l) => l.id === d.sel) ? d.sel : livelli[livelli.length - 1].id;
+      this.state.sel = sel;
+      this.setState({ iw: d.doc.w, ih: d.doc.h, titolo: d.titolo || f.name.replace(/\.[^.]+$/, ''), codice: d.codice || '', bd: d.bd || 'none', color: d.color || 0, grad: d.grad || 0, zoom: 100, sel });
+      setTimeout(() => {
+        this.dimensiona(); this.adatta(); this.salvaStoria('Apri progetto'); this.disegna();
+        if (this.props.onUnsavedChange) this.props.onUnsavedChange(false);
+        this.avviso('Progetto aperto: puoi continuare a modificarlo.');
+      }, 30);
+    } catch (e) { this.avviso('Non riesco ad aprire il progetto: ' + ((e && e.message) || 'errore'), 7000); }
   }
   catalogo() { if (this.props.onPickFromCatalog) this.props.onPickFromCatalog(); else this.avviso('Il catalogo non è disponibile da qui.'); }
   piuFoto() { if (this.props.onBatch) this.props.onBatch(); else this.avviso('Più foto insieme non è disponibile da qui.'); }
-  apri() { this.setState({ menu: '' }); this.scegliFile((u, n) => this.carica(u, n, '')); }
+  apri() { this.setState({ menu: '' }); this.scegliFile((u, n) => this.carica(u, n, ''), true); }
 
   // ======================= FINESTRE DI DIALOGO =======================
   apriDialogo(o) { this.dlgO = o; this.setState({ dlg: true, menu: '', hv: this.state.hv + 1 }); if (o.cambia) o.cambia(o.p); }
@@ -1855,7 +1924,7 @@ export class LogicaEditor extends React.Component {
   vociMenu(id) {
     const v = (n, go, k, off) => ({ n, go, k: k || '', off: !!off }), sep = { sep: true }, head = (n) => ({ head: true, n });
     const L = this.L, sel = !!this.sel;
-    if (id === 'file') return [v('Apri...', () => this.apri(), 'Ctrl+O'), v('Inserisci immagine...', () => { this.setState({ menu: '' }); this.nuovaImmagine(); }), v('Dal catalogo...', () => { this.setState({ menu: '' }); this.catalogo(); }), sep, ...(this.props.onSave ? [v(this.props.saveLabel || 'Salva sul prodotto', () => this.salva(), 'Ctrl+S')] : []), v('Salva come PNG', () => this.salvaPng(), this.props.onSave ? '' : 'Ctrl+S'), v('Salva come JPEG...', () => this.dlgJpg()), sep, v('Più foto insieme...', () => { this.setState({ menu: '' }); this.piuFoto(); })];
+    if (id === 'file') return [v('Apri...', () => this.apri(), 'Ctrl+O'), v('Inserisci immagine...', () => { this.setState({ menu: '' }); this.nuovaImmagine(); }), v('Dal catalogo...', () => { this.setState({ menu: '' }); this.catalogo(); }), sep, ...(this.props.onSave ? [v(this.props.saveLabel || 'Salva sul prodotto', () => this.salva(), 'Ctrl+S')] : []), v('Salva come PNG', () => this.salvaPng(), this.props.onSave ? '' : 'Ctrl+S'), v('Salva come JPEG...', () => this.dlgJpg()), v('Salva come WebP...', () => this.dlgWebp()), v('Esporta in PDF', () => this.salvaPdf()), sep, v('Salva progetto modificabile...', () => this.salvaProgetto()), sep, v('Più foto insieme...', () => { this.setState({ menu: '' }); this.piuFoto(); })];
     if (id === 'modifica') return [v('Annulla ' + (this.hist[this.hi] ? this.hist[this.hi].nome : ''), () => { this.setState({ menu: '' }); this.annulla(); }, 'Ctrl+Z', this.hi <= 0), v('Ripeti', () => { this.setState({ menu: '' }); this.ripeti(); }, 'Maiusc+Ctrl+Z', this.hi >= this.hist.length - 1), sep, v('Taglia su nuovo livello', () => this.copiaSuLivello(true), 'Maiusc+Ctrl+J', !sel), v('Copia su nuovo livello', () => this.copiaSuLivello(false), 'Ctrl+J'), v('Elimina', () => this.selElimina(), 'Canc', !sel), sep, v('Riempi...', () => this.dlgRiempi(), 'Maiusc+F5'), v('Traccia...', () => this.dlgTraccia(), '', !sel), sep, v('Trasformazione libera', () => this.setState({ tool: 'move', menu: '' }), 'Ctrl+T'), v('Rifletti livello orizzontale', () => { this.setState({ menu: '' }); this.modLivello((q) => { q.sx = -q.sx; }, 'Rifletti orizzontale'); }), v('Rifletti livello verticale', () => { this.setState({ menu: '' }); this.modLivello((q) => { q.sy = -q.sy; }, 'Rifletti verticale'); }), v('Ruota livello 90° orario', () => { this.setState({ menu: '' }); this.modLivello((q) => { q.rot = (q.rot + 90) % 360; }, 'Ruota'); })];
     if (id === 'immagine') {
       const o = [v('Rimuovi sfondo (automatico)', () => this.scontornaAuto(this.L && this.L.tipo === 'img' ? this.L : this.prod(), 'Rimuovi sfondo')), sep, head('Regolazioni')];
@@ -2349,6 +2418,9 @@ export class LogicaEditor extends React.Component {
         { go: () => this.catalogo(), label: 'Dal catalogo...', d: 'M1.5 1.5h5.5v5.5H1.5zM9 1.5h5.5v5.5H9zM1.5 9h5.5v5.5H1.5zM9 9h5.5v5.5H9z' },
         { go: () => this.salvaPng(), label: 'Salva come PNG', d: 'M1.5 1.5h11l2 2v11h-13zM4 2.5v4h7v-4zM9 3.2v2.6h1.3V3.2zM3.5 9v4.5h9V9z' },
         { go: () => this.dlgJpg(), label: 'Salva come JPEG...', d: 'M1.5 1.5h11l2 2v11h-13zM4 2.5v4h7v-4zM9 3.2v2.6h1.3V3.2zM3.5 9v4.5h9V9z' },
+        { go: () => this.dlgWebp(), label: 'Salva come WebP...', d: 'M1.5 1.5h11l2 2v11h-13zM4 2.5v4h7v-4zM9 3.2v2.6h1.3V3.2zM3.5 9v4.5h9V9z' },
+        { go: () => this.salvaPdf(), label: 'Esporta in PDF', d: 'M3 1h7l3 3v11H3zM9.5 1.8V4.5h2.7M5 8h6v1H5zm0 2.5h6v1H5zm0 2.5h4v1H5z' },
+        { go: () => this.salvaProgetto(), label: 'Salva progetto modificabile...', d: 'M1.5 1.5h11l2 2v11h-13zM4 2.5v4h7v-4zM9 3.2v2.6h1.3V3.2zM3.5 9v4.5h9V9z' },
         { go: () => this.nuovaImmagine(), label: 'Inserisci immagine...', d: 'M0 1h16v14H0zm1.5 1.5v8.2l3.5-3.5 3 3 2.5-2.5 4 4V2.5zM11 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z' },
         { go: () => this.piuFoto(), label: 'Più foto insieme...', d: 'M4 1h11v9H4zM5 2v5.5l2.5-2.5 2 2 1.5-1.5 3 3V2zM1 4h2v8h10v2H1z' },
       ],

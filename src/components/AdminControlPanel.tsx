@@ -104,7 +104,10 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
   const [removeBgMounted, setRemoveBgMounted] = useState(false);
   const [removeBgProductId, setRemoveBgProductId] = useState<string | null>(null);
   const [removeBgToken, setRemoveBgToken] = useState(0);
+  // X dell'editor: lo nasconde (il lavoro resta) e torna al pannello
+  const [editorAperto, setEditorAperto] = useState(true);
   const openRemoveBg = (productId: string | null) => {
+    setEditorAperto(true);
     if (productId) {
       setRemoveBgProductId(productId);
       setRemoveBgToken((t) => t + 1);
@@ -614,10 +617,11 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
               initialProductId={removeBgProductId}
               openToken={removeBgToken}
               fullscreen
-              visible={activeTab === 'removebg'}
+              visible={activeTab === 'removebg' && editorAperto}
               onExit={() => {
+                setEditorAperto(false);
                 if (nuova) window.dispatchEvent(new CustomEvent('aurora-esci-editor'));
-                else setActiveTab('overview');
+                else setActiveTab('products');
               }}
             />
           </div>

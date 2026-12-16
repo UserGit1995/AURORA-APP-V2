@@ -253,7 +253,7 @@ class EditorInterno extends LogicaEditor {
 </div>
 </React.Fragment>))}
 </div>
-<div style={css("height: 30px; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 2px")}>
+<div style={css("height: 30px; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px")}>
 <button className="cs-ic" onClick={v.ly.stili} title="Stili livello" aria-label="Stili livello" style={css("width: 30px; height: 26px")}><span className="cs-fx">fx</span></button>
 <button className="cs-ic" onClick={v.ly.regola} title="Regolazioni (menu Immagine)" aria-label="Regolazioni" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z" fill="#1e1e1e" /></svg></button>
 <button className="cs-ic" onClick={v.ly.nuovo} title="Crea un nuovo livello" aria-label="Nuovo livello" style={css("width: 28px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3zM10 1v3h3" fill="#fff" stroke="#1e1e1e" /><path d="M5 9h6M8 6v6" stroke="#1e1e1e" strokeWidth="1.4" /></svg></button>
