@@ -36,26 +36,74 @@
   <body class="bg-[#040813] text-slate-100 antialiased selection:bg-sky-500 selection:text-white">
     <div id="n-intro" aria-hidden="true"><img src="/nuova/emblem.svg" alt=""></div>
     <script>
+      /* Skin stagionale decisa PRIMA che si veda il sito: chiunque entri (anche la prima volta,
+         anche in incognito) vede subito la grafica scelta nel pannello, senza cambi dopo.
+         Elenco delle skin: deve corrispondere a src/skin/skins.ts. */
       (function () {
+        var SKINS = ['natale', 'capodanno'];
+        var V = '20261205';
+        var URL = 'https://hkpqvggvqzvpkzeqmtga.supabase.co';
+        var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrcHF2Z2d2cXp2cGt6ZXFtdGdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODc3MjUsImV4cCI6MjEwMDI2MzcyNX0.1Lgr756jgYTo-dKsrlAOQpRkwvyULbV5Dt-xnpPrxss';
         var el = document.getElementById('n-intro');
-        // Skin stagionale: niente logo azzurro, resta solo la schermata della skin.
-        // Chiave assente (prima visita) = non si sa ancora se la skin è accesa: sfondo senza logo.
-        try {
-          var sk = localStorage.getItem('aurora-skin');
-          var keep = false;
-          if (el && sk !== '') {
-            if (sk && sessionStorage.getItem('xm-splash') === '1') { el.parentNode.removeChild(el); el = null; }
-            else { keep = !!sk; el.style.background = 'radial-gradient(ellipse at 50% 30%,#123a6e 0,#081a33 45%,#030b18 85%)'; el.innerHTML = ''; }
-          }
-        } catch (e) {}
-        // con la skin accesa la schermata resta finché non parte lo splash della skin (che la toglie)
+        var sk = null;
+        try { sk = localStorage.getItem('aurora-skin'); } catch (e) {}
+        // in attesa della risposta: schermata di sfondo senza logo (il logo azzurro solo se si sa già che è l'originale)
+        if (el && sk !== '') { el.style.background = 'radial-gradient(ellipse at 50% 30%,#123a6e 0,#081a33 45%,#030b18 85%)'; el.innerHTML = ''; }
+        var caricato = false, deciso = false, keep = false;
         var hide = function () {
           if (!el || el.classList.contains('done')) return;
           el.classList.add('done');
           setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 700);
         };
-        window.addEventListener('load', function () { if (!keep) setTimeout(hide, 650); });
-        setTimeout(hide, 4000);
+        var forse = function () { if (caricato && deciso && !keep) setTimeout(hide, 300); };
+        window.addEventListener('load', function () { caricato = true; forse(); });
+        var applica = function (id) {
+          if (deciso) return;
+          deciso = true;
+          id = (id || '').trim();
+          if (SKINS.indexOf(id) < 0) id = '';
+          window.__auroraSkin = id;
+          try { localStorage.setItem('aurora-skin', id); } catch (e) {}
+          if (!id) { forse(); return; }
+          keep = true;
+          var giaVista = false;
+          try { giaVista = sessionStorage.getItem('xm-splash') === '1'; } catch (e) {}
+          if (giaVista) { hide(); keep = false; }
+          document.documentElement.setAttribute('data-skin', id);
+          var css = document.createElement('link');
+          css.rel = 'stylesheet'; css.href = '/skin/' + id + '/skin.css?v=' + V; css.setAttribute('data-skin-file', id);
+          document.head.appendChild(css);
+          // lo script della skin parte quando il sito è disegnato (gli serve l'intestazione)
+          var js = function () {
+            if (document.querySelector('script[data-skin-file]')) return;
+            var s = document.createElement('script');
+            s.src = '/skin/' + id + '/skin.js?v=' + V; s.defer = true; s.setAttribute('data-skin-file', id);
+            document.body.appendChild(s);
+          };
+          var root = document.getElementById('root');
+          if (root && root.querySelector('.n-hdr')) js();
+          else if (root && window.MutationObserver) {
+            var mo = new MutationObserver(function () { if (root.querySelector('.n-hdr')) { mo.disconnect(); js(); } });
+            mo.observe(root, { childList: true, subtree: true });
+            setTimeout(function () { mo.disconnect(); js(); }, 3000);
+          } else setTimeout(js, 800);
+        };
+        // chiedo al database quale skin è accesa (veloce); se non risponde uso l'ultima nota
+        try {
+          var ctl = window.AbortController ? new AbortController() : null;
+          var t = setTimeout(function () { if (ctl) ctl.abort(); applica(sk || ''); }, 2500);
+          fetch(URL + '/rest/v1/settings?key=eq.skinAttiva&select=value', {
+            headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
+            signal: ctl ? ctl.signal : undefined,
+            cache: 'no-store'
+          }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+            clearTimeout(t);
+            if (d === null) { applica(sk || ''); return; }
+            var v = d && d[0] && d[0].value;
+            applica(v && v !== 'undefined' ? String(v) : '');
+          }).catch(function () { clearTimeout(t); applica(sk || ''); });
+        } catch (e) { applica(sk || ''); }
+        setTimeout(hide, 5000);
       })();
     </script>
     <noscript><h1>Aurora S.r.l.s – Forniture per casa e attività a Roma</h1><p>Ingrosso di prodotti per igiene, pulizia, bellezza, monouso Ho.Re.Ca e packaging. Via di Prato Lungo Casilino 128/130, 00132 Roma – Tel. 345 600 0865.</p><p><a href="/forniture">Forniture per attività a Roma</a></p></noscript>

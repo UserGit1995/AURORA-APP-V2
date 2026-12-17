@@ -9,6 +9,10 @@ export const SkinLoader: React.FC = () => {
   const id = (systemSettings.skinAttiva || '').trim();
 
   useEffect(() => {
+    // all'apertura la skin la decide già index.html (prima che si veda il sito):
+    // qui si interviene solo quando arriva il valore dal database e serve un cambio
+    const w0 = window as unknown as { __auroraSkinCloud?: boolean };
+    if (!w0.__auroraSkinCloud) return;
     const prev = document.documentElement.getAttribute('data-skin') || '';
     if (prev && prev !== id) {
       // si spegne o si cambia skin: ricarico la pagina per togliere ogni addobbo,
@@ -22,6 +26,7 @@ export const SkinLoader: React.FC = () => {
       return;
     }
     if (!id || !SKINS.some((s) => s.id === id) || prev === id) return;
+    if (document.querySelector(`link[data-skin-file="${id}"]`)) return;
     document.documentElement.setAttribute('data-skin', id);
     const v = '20261205';
     const css = document.createElement('link');

@@ -330,6 +330,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         fetchSupabasePublicSetting('promoBadgeAuto'),
         fetchSupabasePublicSetting('skinAttiva'),
       ]);
+      // la skin letta dal database: da qui in poi comanda questa (vedi SkinLoader)
+      if (skinAttiva !== null) (window as unknown as { __auroraSkinCloud?: boolean }).__auroraSkinCloud = true;
       setSystemSettings((prev) => ({
         ...prev,
         ...(flashFlag !== null ? { flashOffersEnabled: flashFlag !== 'false' } : {}),
