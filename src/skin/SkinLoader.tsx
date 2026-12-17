@@ -28,7 +28,7 @@ export const SkinLoader: React.FC = () => {
     if (!id || !SKINS.some((s) => s.id === id) || prev === id) return;
     if (document.querySelector(`link[data-skin-file="${id}"]`)) return;
     document.documentElement.setAttribute('data-skin', id);
-    const v = '20261205';
+    const v = '20261217';
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = `/skin/${id}/skin.css?v=${v}`;
