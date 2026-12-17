@@ -222,7 +222,10 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    updateSystemSettings(settingsForm);
+    // la skin si sceglie solo dalla sua pagina: qui non la tocco, così non torna quella vecchia
+    const { skinAttiva: _skin, ...resto } = settingsForm;
+    void _skin;
+    updateSystemSettings(resto);
     setSettingsSaved(true);
     setTimeout(() => setSettingsSaved(false), 2000);
   };

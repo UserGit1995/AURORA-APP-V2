@@ -11,7 +11,15 @@ export const SkinPanel: React.FC = () => {
   const [msg, setMsg] = useState('');
 
   const scegli = (id: string) => {
-    updateSystemSettings({ skinAttiva: id });
+    if (id === attiva) return;
+    setMsg('Salvo la scelta…');
+    // la pagina si ricarica solo DOPO che la scelta è salvata: così non torna la skin di prima
+    const salvataggio = updateSystemSettings({ skinAttiva: id }).then((ok) => {
+      try { localStorage.setItem('aurora-skin', id); } catch { /* storage non disponibile */ }
+      if (!ok) setMsg('Non sono riuscito a salvare la skin: controlla la connessione e riprova.');
+      return ok;
+    });
+    (window as unknown as { __skinSalvataggio?: Promise<boolean> }).__skinSalvataggio = salvataggio;
     setMsg(id ? 'Skin attivata: la vedono tutti i clienti dal prossimo caricamento della pagina.' : 'Skin spenta: il sito è tornato alla grafica originale.');
   };
 

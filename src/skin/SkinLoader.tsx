@@ -11,8 +11,14 @@ export const SkinLoader: React.FC = () => {
   useEffect(() => {
     const prev = document.documentElement.getAttribute('data-skin') || '';
     if (prev && prev !== id) {
-      // si spegne o si cambia skin: ricarico la pagina per togliere ogni addobbo
-      window.location.reload();
+      // si spegne o si cambia skin: ricarico la pagina per togliere ogni addobbo,
+      // ma se la scelta l'ha appena fatta l'admin aspetto che sia salvata sul database
+      const w = window as unknown as { __skinSalvataggio?: Promise<boolean> };
+      const attesa = w.__skinSalvataggio;
+      if (attesa) {
+        w.__skinSalvataggio = undefined;
+        attesa.finally(() => window.location.reload());
+      } else window.location.reload();
       return;
     }
     if (!id || !SKINS.some((s) => s.id === id) || prev === id) return;

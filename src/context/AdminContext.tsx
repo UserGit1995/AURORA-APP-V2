@@ -77,7 +77,7 @@ interface AdminContextType {
   createOrder: (newOrder: Order, source?: 'carrello' | 'riordino-rapido') => Promise<SubmitResult>;
   
   // System Settings Management
-  updateSystemSettings: (settings: Partial<SystemSettings>) => void;
+  updateSystemSettings: (settings: Partial<SystemSettings>) => Promise<boolean>;
   // Offerte a tempo: listino senza offerte applicate (per l'admin) e interruttore generale
   baseProductsList: Product[];
   flashOffersEnabled: boolean;
@@ -671,12 +671,14 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   // Settings
+  // salva le impostazioni e restituisce quando il salvataggio sul database è finito
+  const settingsRef = useRef(systemSettings);
+  settingsRef.current = systemSettings;
   const updateSystemSettings = (settings: Partial<SystemSettings>) => {
-    setSystemSettings((prev) => {
-      const updated = { ...prev, ...settings };
-      syncSupabaseSettings(updated);
-      return updated;
-    });
+    const updated = { ...settingsRef.current, ...settings };
+    settingsRef.current = updated;
+    setSystemSettings(updated);
+    return syncSupabaseSettings(updated);
   };
 
   return (
