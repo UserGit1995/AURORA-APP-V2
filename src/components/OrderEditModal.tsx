@@ -17,7 +17,7 @@ export const OrderEditModal: React.FC<OrderEditModalProps> = ({
   products,
   onClose,
 }) => {
-  const { updateOrder, deleteOrder } = useAdmin();
+  const { updateOrder, deleteOrder, isModeratore } = useAdmin();
 
   const [formData, setFormData] = useState<Partial<Order>>({});
   const [selectedProductId, setSelectedProductId] = useState<string>('');
@@ -138,6 +138,7 @@ export const OrderEditModal: React.FC<OrderEditModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+{!isModeratore && (
             <button
               type="button"
               onClick={handleDelete}
@@ -146,6 +147,7 @@ export const OrderEditModal: React.FC<OrderEditModalProps> = ({
             >
               <Trash2 className="w-4 h-4" />
             </button>
+            )}
             <button
               onClick={onClose}
               className="p-2 rounded-full bg-[#0d1420] text-slate-400 hover:text-white border border-[#1c2433] transition-colors"

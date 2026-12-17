@@ -13,7 +13,7 @@ import { eur } from '../Icona';
 export type P26Tab =
   | 'overview' | 'products' | 'orders' | 'categories' | 'subcategories' | 'images' | 'removebg' | 'requests'
   | 'packaging' | 'flash' | 'flyer' | 'backup' | 'supplierphotos' | 'settings' | 'chat'
-  | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore' | 'skin';
+  | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore' | 'skin' | 'ruoli';
 
 const F = '/nuova/pannello/';
 
@@ -57,12 +57,26 @@ export const P26_GROUPS: P26Group[] = [
   { id: 'vis', label: 'Visite al sito', short: 'Visite', d: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', items: [
     { tab: 'visite', l: 'Visite al sito', s: 'Quante persone entrano e da dove', img: 'visite' },
   ] },
+  { id: 'staff', label: 'Admin e moderatori', short: 'Ruoli', d: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4', items: [
+    { tab: 'ruoli', l: 'Admin e moderatori', s: 'Scegli chi fa cosa nel pannello', img: 'utenti' },
+  ] },
   { id: 'imp', label: 'Impostazioni', short: 'Opzioni', d: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4', items: [
     { tab: 'settings', l: 'Parametri', s: 'Consegne, ordine minimo, opzioni del sito', img: 'parametri' },
     { tab: 'skin', l: 'Skin stagionali', s: 'Natale, Capodanno e altre grafiche', img: 'skin' },
     { tab: 'backup', l: 'Backup e ripristino', s: 'Salva e recupera i dati', img: 'backup' },
   ] },
 ];
+
+/** Moderatore: vede solo ordini, chat clienti, prodotti e foto. La pagina dei ruoli solo il proprietario. */
+export const MOD_TABS = ['orders', 'chat', 'products', 'images', 'removebg'];
+const P26_TUTTI = P26_GROUPS.slice();
+export function p26Imposta(moderatore: boolean, proprietario: boolean) {
+  const g = P26_TUTTI
+    .filter((x) => x.id !== 'staff' || proprietario)
+    .map((x) => (moderatore ? { ...x, items: x.items.filter((i) => MOD_TABS.includes(i.tab)) } : x))
+    .filter((x) => !moderatore || x.items.length > 0);
+  P26_GROUPS.splice(0, P26_GROUPS.length, ...g);
+}
 
 export const p26GroupOf = (tab: P26Tab) => P26_GROUPS.find((g) => g.items.some((i) => i.tab === tab));
 export const p26ItemOf = (tab: P26Tab) => P26_GROUPS.flatMap((g) => g.items).find((i) => i.tab === tab);

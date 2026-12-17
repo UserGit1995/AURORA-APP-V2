@@ -19,7 +19,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
   categories,
   onClose,
 }) => {
-  const { updateProduct, addProduct, deleteProduct, subcategoriesList } = useAdmin();
+  const { updateProduct, addProduct, deleteProduct, subcategoriesList, isModeratore } = useAdmin();
   const isNew = !product;
 
   const [formData, setFormData] = useState<Partial<Product>>(() => {
@@ -173,7 +173,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {!isNew && (
+            {!isNew && !isModeratore && (
               <button
                 type="button"
                 onClick={handleDelete}
@@ -274,6 +274,8 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                 min="0"
                 required
                 value={formData.price !== undefined ? formData.price : ''}
+                disabled={isModeratore}
+                title={isModeratore ? 'I prezzi li cambia solo un admin' : undefined}
                 onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
                 className="w-full bg-[#0d1420] border border-amber-500/40 rounded-xl px-3 py-2 text-white font-bold text-base outline-none"
               />
@@ -315,6 +317,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                 min="0"
                 max="90"
                 value={formData.discountPercent || 0}
+                disabled={isModeratore}
                 onChange={(e) => setFormData({ ...formData, discountPercent: parseInt(e.target.value, 10) || 0, isOffer: (parseInt(e.target.value, 10) || 0) > 0 })}
                 className="w-full bg-[#0d1420] border border-slate-700 rounded-xl px-3 py-2 text-white text-sm outline-none"
               />
@@ -403,6 +406,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
               <input
                 type="checkbox"
                 checked={!!formData.isOffer}
+                disabled={isModeratore}
                 onChange={(e) => setFormData({ ...formData, isOffer: e.target.checked })}
                 className="w-4 h-4 rounded text-amber-500 accent-amber-500"
               />

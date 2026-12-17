@@ -20,7 +20,8 @@ import { notifyChatReply } from '../../services/push';
 import './nuova-admin.css';
 import './admin-chiaro.css';
 import './pannello-2026.css';
-import { P26Header, P26Rail, P26Title, P26List, P26Home, P26_GROUPS, P26Group, P26Tab, p26GroupOf, p26ItemOf } from './Pannello2026';
+import { P26Header, P26Rail, P26Title, P26List, P26Home, P26_GROUPS, P26Group, P26Tab, p26GroupOf, p26ItemOf, p26Imposta, MOD_TABS } from './Pannello2026';
+import { RuoliView } from './RuoliView';
 
 /*
  * Pannello di gestione con la grafica del prototipo "Aurora Pannello Admin".
@@ -31,7 +32,7 @@ import { P26Header, P26Rail, P26Title, P26List, P26Home, P26_GROUPS, P26Group, P
 export type AdmTab =
   | 'overview' | 'products' | 'orders' | 'categories' | 'subcategories' | 'images' | 'removebg' | 'requests'
   | 'packaging' | 'flash' | 'flyer' | 'backup' | 'supplierphotos' | 'settings' | 'chat'
-  | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore' | 'skin';
+  | 'clienti' | 'utenti' | 'magazzino' | 'ddt' | 'fatture' | 'azienda' | 'visite' | 'fornitore' | 'skin' | 'ruoli';
 
 type Go = (id: AdmTab | 'more') => void;
 
@@ -95,7 +96,9 @@ export interface NuovaAdminProps {
 }
 
 export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
-  const { currentUser, productsList, categoriesList, subcategoriesList, ordersList, logout, systemSettings } = useAdmin();
+  const { currentUser, productsList, categoriesList, subcategoriesList, ordersList, logout, systemSettings, isModeratore, isProprietario } = useAdmin();
+  // menu in base al ruolo: il moderatore vede solo le sue sezioni, la pagina dei ruoli solo il proprietario
+  p26Imposta(isModeratore, isProprietario);
   const [more, setMore] = useState(false);
   const [side, setSide] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -124,7 +127,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
   const toDo = ordersList.filter((o) => o.status === 'In elaborazione').length;
   const noPhoto = useMemo(() => productsList.filter((x) => !hasProductImage(x)).length, [productsList]);
 
-  const NAV: [string, NavItem[]][] = [
+  const NAV_TUTTO: [string, NavItem[]][] = [
     ['Generale', [
       { id: 'overview', icon: 'dash', label: 'Panoramica', desc: 'Riepilogo di vendite, ordini e avvisi.' },
       { id: 'visite', icon: 'eye', label: 'Visite al sito', desc: 'Quante persone entrano nel sito e da dove: paese, regione, città e IP.', big: 'route' },
@@ -164,8 +167,18 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
       { id: 'settings', icon: 'sliders', label: 'Parametri', desc: 'Dati aziendali, soglie commerciali e impostazioni generali.' },
       { id: 'skin', icon: 'palette', label: 'Skin stagionali', badge: systemSettings.skinAttiva ? 'attiva' : undefined, desc: 'Attiva o spegni le grafiche temporanee, come quella di Natale.' },
       { id: 'backup', icon: 'db', label: 'Backup e ripristino', badge: p.backupDue ? 'da fare' : undefined, hot: p.backupDue, desc: 'Salva una copia di sicurezza di dati e immagini.' },
+      ...(isProprietario ? [{ id: 'ruoli' as AdmTab, icon: 'shield', label: 'Admin e moderatori', desc: 'Scegli chi è admin e chi è moderatore nel pannello.' }] : []),
     ]],
   ];
+  const NAV: [string, NavItem[]][] = isModeratore
+    ? NAV_TUTTO.map(([g, it]) => [g, it.filter((i) => MOD_TABS.includes(i.id))] as [string, NavItem[]]).filter(([, it]) => it.length > 0)
+    : NAV_TUTTO;
+  // il moderatore che finisce su una sezione non sua torna agli ordini
+  useEffect(() => {
+    if (isModeratore && !MOD_TABS.includes(p.activeTab)) p.onGo('orders');
+    if (!isProprietario && p.activeTab === 'ruoli') p.onGo('overview');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModeratore, isProprietario, p.activeTab]);
   const all = NAV.flatMap(([g, it]) => it.map((i) => ({ ...i, group: g })));
   const cur = more ? null : all.find((i) => i.id === p.activeTab) || all[0];
 
@@ -185,7 +198,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
 
   // barra in alto (PC): voci dirette e gruppi con menu a tendina
   type TopItem = { key: string; label: string; id?: AdmTab; group?: string };
-  const TOP: TopItem[] = [
+  const TOP: TopItem[] = ([
     { key: 'home', label: 'Panoramica', id: 'overview' },
     { key: 'cat', label: 'Catalogo', group: 'Catalogo' },
     { key: 'ven', label: 'Ordini e vendite', group: 'Vendite e promozioni' },
@@ -195,7 +208,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
     { key: 'per', label: 'Personalizzazioni', group: 'Personalizzazioni' },
     { key: 'vis', label: 'Visite al sito', id: 'visite' },
     { key: 'imp', label: 'Impostazioni', group: 'Impostazioni' },
-  ];
+  ] as TopItem[]).filter((t) => !isModeratore || (t.id ? MOD_TABS.includes(t.id) : NAV.some(([n]) => n === t.group)));
   const groupItems = (g?: string) => (g ? (NAV.find(([n]) => n === g)?.[1] || []) : []);
   const [menu, setMenu] = useState<string | null>(null);
   const [acct, setAcct] = useState(false);
@@ -214,12 +227,12 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
   }, [menu, acct]);
   // telefono: scorciatoie sotto la ricerca (la pagina aperta compare sempre)
   const CHIPS: { id: AdmTab; label: string }[] = [
-    { id: 'overview', label: 'Panoramica' },
-    { id: 'orders', label: 'Ordini' },
-    { id: 'products', label: 'Prodotti' },
-    { id: 'chat', label: 'Chat' },
-    { id: 'visite', label: 'Visite' },
-  ];
+    { id: 'overview' as AdmTab, label: 'Panoramica' },
+    { id: 'orders' as AdmTab, label: 'Ordini' },
+    { id: 'products' as AdmTab, label: 'Prodotti' },
+    { id: 'chat' as AdmTab, label: 'Chat' },
+    { id: 'visite' as AdmTab, label: 'Visite' },
+  ].filter((c) => !isModeratore || MOD_TABS.includes(c.id));
   const chips = !more && cur && !CHIPS.some((c) => c.id === cur.id) ? [CHIPS[0], { id: cur.id, label: cur.label }, ...CHIPS.slice(1)] : CHIPS;
   const notif = toDo + p.chatUnread + p.newRequests;
   // telefono: la scorciatoia della pagina aperta resta sempre in vista
@@ -276,10 +289,12 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
     <FattureView toast={toast} daDdt={daDdt} onDaDdtUsed={() => setDaDdt(null)} />
   ) : p.activeTab === 'azienda' ? (
     <AziendaView toast={toast} />
+  ) : p.activeTab === 'ruoli' && isProprietario ? (
+    <RuoliView toast={toast} />
   ) : cur ? (
     <SectionHead item={cur} />
   ) : null;
-  const custom = more || ['overview', 'products', 'orders', 'chat', 'clienti', 'utenti', 'magazzino', 'ddt', 'fatture', 'azienda', 'visite', 'fornitore'].includes(p.activeTab);
+  const custom = more || ['overview', 'products', 'orders', 'chat', 'clienti', 'utenti', 'magazzino', 'ddt', 'fatture', 'azienda', 'visite', 'fornitore', 'ruoli'].includes(p.activeTab);
 
   const firstName = (currentUser?.name || '').trim().split(/\s+/)[0] || '';
   const crumb = more ? 'Pannello' : cur?.group === 'Generale' ? '' : cur?.group || '';
@@ -611,7 +626,7 @@ const ProductsView: React.FC<{
   onRemoveBg: (id: string) => void;
   toast: (t: string) => void;
 }> = ({ q, setQ, onNew, onFull, onRemoveBg, toast }) => {
-  const { productsList, updateProduct } = useAdmin();
+  const { productsList, updateProduct, isModeratore: moderatore } = useAdmin();
   const [f, setF] = useState('Tutti');
   const [n, setN] = useState(PAGE);
   const [edit, setEdit] = useState<Product | null>(null);
@@ -644,7 +659,7 @@ const ProductsView: React.FC<{
           <input id="a-pq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome, codice o marca" />
         </label>
         <Seg items={['Tutti', 'In offerta', 'Poche scorte', 'Senza foto']} value={f} onPick={setF} />
-        <button type="button" className="a-btn a-prim a-sm" onClick={onNew}><Ic n="plus" s={15} /> Nuovo</button>
+        {!moderatore && <button type="button" className="a-btn a-prim a-sm" onClick={onNew}><Ic n="plus" s={15} /> Nuovo</button>}
       </div>
       <div className="a-card a-ptable">
         <div className="a-pr a-hd"><span /><span>Prodotto</span><span>Categoria</span><span>Prezzo</span><span>Giacenza</span><span>In offerta</span></div>
@@ -700,7 +715,7 @@ const ProductSheet: React.FC<{
   onRemoveBg: () => void;
   onSaved: (t: string) => void;
 }> = ({ p, onClose, onFull, onRemoveBg, onSaved }) => {
-  const { updateProduct, categoriesList } = useAdmin();
+  const { updateProduct, categoriesList, isModeratore } = useAdmin();
   const [name, setName] = useState(p.name);
   const [price, setPrice] = useState(money(p.price));
   const [old, setOld] = useState(p.originalPrice ? money(p.originalPrice) : '');
@@ -726,13 +741,14 @@ const ProductSheet: React.FC<{
     updateProduct({
       ...p,
       name: name.trim(),
-      price: pr,
-      originalPrice: isNaN(o) || !old.trim() ? undefined : o,
+      // il moderatore non cambia i prezzi né le offerte
+      price: isModeratore ? p.price : pr,
+      originalPrice: isModeratore ? p.originalPrice : isNaN(o) || !old.trim() ? undefined : o,
       stock: parseInt(stock, 10) || 0,
       unit: unit.trim() || 'pz',
       categoryId: cat ? cat.id : p.categoryId,
       category: cat ? cat.name : p.category,
-      isOffer: offer,
+      isOffer: isModeratore ? p.isOffer : offer,
     });
     vib(8);
     onSaved('Modifiche salvate');
@@ -756,8 +772,8 @@ const ProductSheet: React.FC<{
           </div>
           <label className="a-fld"><span>Nome prodotto</span><input value={name} onChange={(e) => setName(e.target.value)} /></label>
           <div className="a-two">
-            <label className="a-fld"><span>Prezzo (€, IVA esclusa)</span><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
-            <label className="a-fld"><span>Prezzo prima dell'offerta</span><input inputMode="decimal" placeholder="Facoltativo" value={old} onChange={(e) => setOld(e.target.value)} /></label>
+            <label className="a-fld"><span>Prezzo (€, IVA esclusa){isModeratore ? ' · solo admin' : ''}</span><input inputMode="decimal" value={price} readOnly={isModeratore} disabled={isModeratore} onChange={(e) => setPrice(e.target.value)} /></label>
+            <label className="a-fld"><span>Prezzo prima dell'offerta</span><input inputMode="decimal" placeholder="Facoltativo" value={old} readOnly={isModeratore} disabled={isModeratore} onChange={(e) => setOld(e.target.value)} /></label>
           </div>
           <div className="a-two">
             <label className="a-fld"><span>Giacenza</span><input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value)} /></label>
@@ -771,7 +787,7 @@ const ProductSheet: React.FC<{
           </label>
           <div className="a-optrow">
             <span>In offerta del mese<small>Compare nella sezione Offerte</small></span>
-            <button type="button" className={`a-tg${offer ? ' a-on' : ''}`} role="switch" aria-checked={offer} aria-label="In offerta" onClick={() => { setOffer((x) => !x); vib(8); }} />
+            <button type="button" className={`a-tg${offer ? ' a-on' : ''}`} role="switch" aria-checked={offer} aria-label="In offerta" disabled={isModeratore} onClick={() => { if (isModeratore) return; setOffer((x) => !x); vib(8); }} />
           </div>
           <button type="button" className="a-full" onClick={onFull}>Apri la scheda completa (codice, descrizione, marca, foto…) <Ic n="chev" s={14} /></button>
         </div>

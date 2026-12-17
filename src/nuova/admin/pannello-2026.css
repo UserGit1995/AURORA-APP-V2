@@ -372,3 +372,22 @@
 .p26-ant-bar .t b{font:600 14.5px 'Sora',ui-sans-serif,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p26-ant-bar .nuova{flex:none;height:36px;padding:0 14px;border-radius:18px;background:#fff;color:#0b1a2e;font:600 12px 'Sora',ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center;text-decoration:none}
 .p26-ant iframe{flex:1;width:100%;border:0;background:#fff}
+
+/* ---- Admin e moderatori ---- */
+.na.p26 .p26-ruoli-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media (max-width:760px){.na.p26 .p26-ruoli-info{grid-template-columns:1fr}}
+.na.p26 .p26-ruoli-info .c{border-radius:18px;padding:14px 16px;border:1px solid rgba(11,26,46,.09);background:#fff}
+.na.p26 .p26-ruoli-info .c b{display:flex;align-items:center;gap:8px;font:600 15px var(--display);color:#0b1a2e}
+.na.p26 .p26-ruoli-info .c b em{font-style:normal;margin-left:auto;font-size:12px;padding:2px 9px;border-radius:10px;background:#e3eef6}
+.na.p26 .p26-ruoli-info .c p{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:#5d7189}
+.na.p26 .p26-ruoli-info .adm b svg{color:#b45309}
+.na.p26 .p26-ruoli-info .mod b svg{color:#2c96d8}
+.na.p26 .p26-ruolo{flex-wrap:wrap}
+.na.p26 .p26-ruolo .a-tx{flex:1 1 180px}
+.na.p26 .p26-rseg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#eef3f8;border:1px solid rgba(11,26,46,.08);flex:none;margin-left:auto}
+.na.p26 .p26-rseg button{height:34px;padding:0 12px;border-radius:10px;border:0;background:transparent;color:#5d7189;font:600 12.5px var(--display);cursor:pointer;transition:background .2s,color .2s}
+.na.p26 .p26-rseg button:disabled{opacity:.5}
+.na.p26 .p26-rseg button.on{background:#fff;color:#0b1a2e;box-shadow:0 1px 3px rgba(11,26,46,.15)}
+.na.p26 .p26-rseg button.on.r-admin{background:#0b1a2e;color:#fff}
+.na.p26 .p26-rseg button.on.r-moderatore{background:#2c96d8;color:#fff}
+.na.p26 .p26-prop{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:12px;background:#fff4dc;color:#92400e;font:600 12.5px var(--display);margin-left:auto;flex:none}

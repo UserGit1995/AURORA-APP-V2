@@ -44,21 +44,38 @@ function saveAccount(account: StoredAccount) {
   }
 }
 
-async function isRealAdmin(userId: string): Promise<boolean> {
+/** Ruolo nel pannello: 'admin', 'moderator' oppure null (cliente). */
+async function ruoloStaff(userId: string): Promise<'admin' | 'moderator' | null> {
   const sb = getSupabase();
-  if (!sb) return false;
+  if (!sb) return null;
   try {
-    const { data, error } = await sb
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', userId)
-      .eq('role', 'admin')
-      .maybeSingle();
-    if (error) return false;
-    return !!data;
+    const { data, error } = await sb.from('user_roles').select('role').eq('user_id', userId);
+    if (error || !data) return null;
+    const ruoli = (data as { role: string }[]).map((r) => String(r.role));
+    if (ruoli.includes('admin')) return 'admin';
+    if (ruoli.includes('moderator')) return 'moderator';
+    return null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Il moderatore entra nel pannello ma può solo: ordini, chat clienti, prodotti senza prezzi. */
+export function comeModeratore(p: UserProfile): UserProfile {
+  return {
+    ...p,
+    role: 'manager',
+    permissions: {
+      canEditCatalog: true,
+      canEditPrices: false,
+      canEditStock: true,
+      canEditOrders: true,
+      canEditUsers: false,
+      canEditCompanyInfo: false,
+      canDeleteRecords: false,
+      canOverrideDiscounts: false,
+    },
+  };
 }
 
 function buildProfile(userId: string, email: string, isAdmin: boolean, extra?: Partial<StoredAccount>): UserProfile {
@@ -117,8 +134,9 @@ export async function authenticateUser(
     return { success: false, error: 'Email o password non corrette.' };
   }
 
-  const admin = await isRealAdmin(data.user.id);
-  return { success: true, user: buildProfile(data.user.id, cleanEmail, admin) };
+  const ruolo = await ruoloStaff(data.user.id);
+  const profilo = buildProfile(data.user.id, cleanEmail, ruolo === 'admin');
+  return { success: true, user: ruolo === 'moderator' ? comeModeratore(profilo) : profilo };
 }
 
 /**
@@ -223,7 +241,8 @@ export async function getCurrentSessionUser(): Promise<UserProfile | null> {
   const { data } = await sb.auth.getSession();
   const user = data.session?.user;
   if (!user || !user.email) return null;
-  const admin = await isRealAdmin(user.id);
+  const ruolo = await ruoloStaff(user.id);
+  const admin = ruolo === 'admin';
   const meta = (user.user_metadata || {}) as Record<string, unknown>;
   const nomeGoogle = String(meta.full_name || meta.name || '').trim();
   let tipo: 'privato' | 'attivita' | undefined;
@@ -237,7 +256,8 @@ export async function getCurrentSessionUser(): Promise<UserProfile | null> {
   const extra: Partial<StoredAccount> = {};
   if (nomeGoogle) extra.name = nomeGoogle;
   if (tipo) extra.customerType = tipo;
-  return buildProfile(user.id, user.email, admin, extra);
+  const profilo = buildProfile(user.id, user.email, admin, extra);
+  return ruolo === 'moderator' ? comeModeratore(profilo) : profilo;
 }
 
 /**

@@ -25,12 +25,16 @@ import {
   getSupabase
 } from '../services/supabase';
 import { applyFlashOffers, flashLiveKey, stripFlashFields } from '../utils/flashOffers';
-import { getCurrentSessionUser } from '../services/authService';
+import { comeModeratore, getCurrentSessionUser } from '../services/authService';
 
 interface AdminContextType {
   currentUser: UserProfile | null;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  /** moderatore: nel pannello vede solo ordini, chat clienti e prodotti (senza prezzi) */
+  isModeratore: boolean;
+  /** proprietario: l'unico che nomina admin e moderatori */
+  isProprietario: boolean;
   isSupabaseConnected: boolean;
   // true = cliente "attività" (o admin): vede i prezzi con IVA, coerente con il carrello
   isBusinessCustomer: boolean;
@@ -372,7 +376,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const sb = getSupabase();
     if (!sb) return;
     const dropStaleAdmin = () =>
-      setCurrentUser((prev) => (prev && (prev.role === 'admin' || prev.role === 'superadmin') ? null : prev));
+      setCurrentUser((prev) => (prev && (prev.role === 'admin' || prev.role === 'superadmin' || prev.role === 'manager') ? null : prev));
     sb.auth.getSession().then(({ data }) => { if (!data.session) dropStaleAdmin(); }).catch(() => {});
     const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) dropStaleAdmin();
@@ -391,8 +395,41 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'superadmin';
+  const isModeratore = currentUser?.role === 'manager';
+  const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'superadmin' || isModeratore;
   const isSuperAdmin = currentUser?.role === 'superadmin';
+  // proprietario: lo dice il database (script ruoli_staff.sql); prima dello script vale per ogni admin
+  const [isProprietario, setIsProprietario] = useState(false);
+  const ruoloControllato = useRef('');
+  useEffect(() => {
+    setIsProprietario(false);
+    if (!currentUser || !isAdmin) return;
+    const sb = getSupabase();
+    if (!sb) return;
+    let vivo = true;
+    (async () => {
+      const { data: ses } = await sb.auth.getSession();
+      if (!vivo || ses.session?.user?.id !== currentUser.id) return;
+      const { data, error } = await sb.rpc('staff_mio_ruolo');
+      if (!vivo) return;
+      if (error) {
+        // script non ancora eseguito: ogni admin vede la pagina (con l'avviso di eseguire lo script)
+        setIsProprietario(!isModeratore && /staff_mio_ruolo|schema cache|does not exist|could not find/i.test(error.message));
+        return;
+      }
+      const d = (data || {}) as { ruolo?: string | null; proprietario?: boolean };
+      setIsProprietario(!!d.proprietario);
+      // il proprietario ha cambiato il ruolo di questa persona: si aggiorna da solo
+      const chiave = `${currentUser.id}|${d.ruolo}`;
+      if (ruoloControllato.current === chiave) return;
+      ruoloControllato.current = chiave;
+      if (d.ruolo === 'moderatore' && currentUser.role !== 'manager') setCurrentUser(comeModeratore(currentUser));
+      else if (d.ruolo === 'admin' && currentUser.role === 'manager') loginAsUser({ ...currentUser, role: 'admin' });
+      else if (!d.ruolo) loginAsUser({ ...currentUser, role: 'user' });
+    })();
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id, currentUser?.role, isAdmin, isModeratore]);
   isAdminRef.current = isAdmin;
 
   // Cliente loggato: i suoi dati finiscono nel profilo del database (così l'admin lo vede
@@ -473,6 +510,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const loginAsUser = (userData: UserProfile) => {
+    if (userData.role === 'manager') {
+      // moderatore: entra nel pannello con i suoi permessi limitati
+      setCurrentUser(userData);
+      return;
+    }
     const isSuper = userData.role === 'superadmin' || userData.role === 'admin';
 
     if (isSuper) {
@@ -689,6 +731,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setMyCover,
         isAdmin,
         isSuperAdmin,
+        isModeratore,
+        isProprietario,
         isSupabaseConnected,
         isBusinessCustomer,
         catalogLoading,
