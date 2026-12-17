@@ -159,7 +159,7 @@ const provTipo = (sigla: string) => (METRO[sigla] ? 'Città metropolitana' : sig
 
 // nome del paese in italiano -> codice ISO (per la bandiera)
 let ISO: Record<string, string> | null = null;
-function isoDi(nome: string): string {
+export function isoDi(nome: string): string {
   if (!ISO) {
     ISO = {};
     try {
@@ -331,7 +331,7 @@ function useEnt(prop: string, val: string): Ent {
   }, [k, prop, val]);
   return r;
 }
-const bandierina = (iso: string) => (iso ? `https://flagcdn.com/w80/${iso}.png` : '');
+export const bandierina = (iso: string) => (iso ? `https://flagcdn.com/w80/${iso}.png` : '');
 
 /* ---------------- luoghi ---------------- */
 type Livello = 'nazioni' | 'regioni' | 'province' | 'citta';
@@ -767,7 +767,7 @@ const percorso = (u?: string | null) => {
     return u;
   }
 };
-export const RigaVisita: React.FC<{ v: VisitaRiga; quando: string; icona: (nome: string) => React.ReactNode; viste?: VistaBreve[] }> = ({ v, quando, icona, viste }) => {
+export const RigaVisita: React.FC<{ v: VisitaRiga; quando: string; icona: (nome: string) => React.ReactNode; viste?: VistaBreve[]; onApri?: (x: VistaBreve) => void }> = ({ v, quando, icona, viste, onApri }) => {
   const paese = v.paese || '';
   const it = paese === 'Italia';
   const iso = isoDi(paese);
@@ -817,10 +817,10 @@ export const RigaVisita: React.FC<{ v: VisitaRiga; quando: string; icona: (nome:
           <span className="p26-vseen">
             <em>Ha guardato</em>
             {viste.slice(0, 14).map((x, i) => (
-              <span key={i} className={'s s-' + x.tipo}>
+              <button type="button" key={i} className={'s s-' + x.tipo} onClick={() => onApri && onApri(x)}>
                 {x.tipo === 'prodotto' && x.img ? <img src={x.img} alt="" loading="lazy" /> : <IcoTipo t={x.tipo} />}
                 {x.tipo === 'ricerca' ? `«${x.titolo}»` : x.titolo}
-              </span>
+              </button>
             ))}
             {viste.length > 14 && <span className="s piu">+{viste.length - 14}</span>}
           </span>

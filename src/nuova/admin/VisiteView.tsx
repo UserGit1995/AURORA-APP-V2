@@ -5,6 +5,7 @@ import { getSupabase } from '../../services/supabase';
 import { segnaNonContare } from '../../utils/trackVisit';
 import { P26Mappa, P26KpiFoto, P26BarreSorgenti, P26Sorgenti, P26Luoghi, RigaVisita, IcoTipo, sorgente, SrcK, VistaBreve } from './VisiteLuoghi';
 import { useAdmin } from '../../context/AdminContext';
+import { VisteScheda, SchedaTab } from './VisteScheda';
 
 /* Visite al sito: quante persone entrano, da dove (paese, regione, città) e con quale IP.
    La posizione viene dall'indirizzo IP: è la zona del gestore internet, non l'indirizzo di casa. */
@@ -212,8 +213,8 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
   // foto dei prodotti dal catalogo
   const { productsList } = useAdmin();
   const prodotti = useMemo(() => {
-    const m = new Map<string, { image: string; name: string }>();
-    productsList.forEach((p) => m.set(p.id, { image: p.image, name: p.name }));
+    const m = new Map<string, { image: string; name: string; code?: string }>();
+    productsList.forEach((p) => m.set(p.id, { image: p.image, name: p.name, code: p.code }));
     return m;
   }, [productsList]);
   const breve = useCallback((x: VistaRiga): VistaBreve => {
@@ -260,6 +261,8 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
   const topProdotti = top(['prodotto']);
   const topPagine = top(['pagina', 'categoria', 'marca']);
   const topRicerche = top(['ricerca']);
+  const [scheda, setScheda] = useState<{ tab: SchedaTab; focus?: string } | null>(null);
+  const apri = (tab: string, focus?: string) => { setScheda({ tab: (['prodotto', 'pagina', 'categoria', 'marca', 'ricerca'].includes(tab) ? tab : 'pagina') as SchedaTab, focus }); vib(5); };
 
   return (
     <>
@@ -284,12 +287,19 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
 
       {visteErr && <div className="a-card a-warn" style={{ marginTop: 14 }}><Ic n="shield" s={18} />{visteErr}</div>}
       {!visteErr && (
+        <button type="button" className="p26-guarda-apri" onClick={() => apri('prodotto')}>
+          <span className="ic"><IcoTipo t="prodotto" /></span>
+          <span className="tx"><b>Pagine e prodotti visitati</b><small>Tutti i prodotti, le pagine, le categorie, le marche e le ricerche, con chi li ha guardati</small></span>
+          <span className="vai">Apri</span>
+        </button>
+      )}
+      {!visteErr && (
         <div className="p26-guarda" style={{ marginTop: 14 }}>
           <div className="a-card a-list">
-            <div className="a-ch"><h2>Prodotti più guardati</h2></div>
+            <div className="a-ch"><h2>Prodotti più guardati</h2><button type="button" className="a-btn a-gh a-sm" onClick={() => apri('prodotto')}>Vedi tutti</button></div>
             {topProdotti.length === 0 && <div className="a-empty">Nessun prodotto guardato in questo periodo.</div>}
             {topProdotti.map((x) => (
-              <div key={x.k} className="a-row p26-grow">
+              <div key={x.k} className="a-row p26-grow" role="button" tabIndex={0} onClick={() => apri('prodotto', x.titolo)}>
                 <span className="p26-gimg">{x.img ? <img src={x.img} alt="" loading="lazy" /> : <IcoTipo t="prodotto" />}</span>
                 <span className="a-tx"><b>{x.titolo}</b></span>
                 <span className="p26-gn">{x.n.toLocaleString('it-IT')}</span>
@@ -297,10 +307,10 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
             ))}
           </div>
           <div className="a-card a-list">
-            <div className="a-ch"><h2>Pagine, categorie e marche</h2></div>
+            <div className="a-ch"><h2>Pagine, categorie e marche</h2><button type="button" className="a-btn a-gh a-sm" onClick={() => apri('pagina')}>Vedi tutte</button></div>
             {topPagine.length === 0 && <div className="a-empty">Nessuna pagina guardata in questo periodo.</div>}
             {topPagine.map((x) => (
-              <div key={x.k} className="a-row p26-grow">
+              <div key={x.k} className="a-row p26-grow" role="button" tabIndex={0} onClick={() => apri(x.tipo, x.titolo)}>
                 <span className="p26-gimg ic"><IcoTipo t={x.tipo} /></span>
                 <span className="a-tx"><b>{x.titolo}</b><small>{NOMI_TIPO[x.tipo] || x.tipo}</small></span>
                 <span className="p26-gn">{x.n.toLocaleString('it-IT')}</span>
@@ -308,10 +318,10 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
             ))}
           </div>
           <div className="a-card a-list">
-            <div className="a-ch"><h2>Cosa cercano</h2></div>
+            <div className="a-ch"><h2>Cosa cercano</h2><button type="button" className="a-btn a-gh a-sm" onClick={() => apri('ricerca')}>Vedi tutte</button></div>
             {topRicerche.length === 0 && <div className="a-empty">Nessuna ricerca in questo periodo.</div>}
             {topRicerche.map((x) => (
-              <div key={x.k} className="a-row p26-grow">
+              <div key={x.k} className="a-row p26-grow" role="button" tabIndex={0} onClick={() => apri('ricerca', x.titolo)}>
                 <span className="p26-gimg ic"><IcoTipo t="ricerca" /></span>
                 <span className="a-tx"><b>«{x.titolo}»</b></span>
                 <span className="p26-gn">{x.n.toLocaleString('it-IT')}</span>
@@ -350,7 +360,7 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
             <div className="a-ch"><h2>{elenco.length === 1 ? '1 visita' : `${elenco.length.toLocaleString('it-IT')} visite`} · {per}</h2></div>
             {elenco.length === 0 && !error && <div className="a-empty">{all.length ? 'Nessuna visita in questo periodo.' : 'Nessuna visita registrata ancora.'}</div>}
             {elenco.slice(0, quante).map((v) => (
-              <RigaVisita key={v.id} v={v} quando={dataOra(v.created_at)} icona={(n) => <IconaVisita nome={n} s={15} />} viste={vistePerVisita.get(v.id)} />
+              <RigaVisita key={v.id} v={v} quando={dataOra(v.created_at)} icona={(n) => <IconaVisita nome={n} s={15} />} viste={vistePerVisita.get(v.id)} onApri={(x) => apri(x.tipo, x.titolo)} />
             ))}
             {elenco.length > quante && (
               <div className="a-empty">
@@ -359,6 +369,9 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
             )}
           </div>
         </>
+      )}
+      {scheda && (
+        <VisteScheda viste={visteNel} visite={all} prodotti={prodotti} periodo={per} tab={scheda.tab} focus={scheda.focus} onClose={() => setScheda(null)} />
       )}
     </>
   );
