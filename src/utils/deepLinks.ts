@@ -35,6 +35,26 @@ export function clearSharedProductUrl(): void {
   }
 }
 
+/** Nomi delle pagine del sito (usati nelle statistiche e per riaprirle dal pannello). */
+export const NOMI_PAGINE: Record<string, string> = {
+  home: 'Home', categorie: 'Categorie', offerte: 'Offerte', novita: 'Novità', 'piu-venduti': 'Più venduti', ordini: 'I miei ordini',
+  preferiti: 'Preferiti', confronta: 'Confronta', personalizza: 'Personalizzazioni', privacy: 'Privacy', termini: 'Termini',
+  tracking: 'Stato ordine', chat: 'Chat', creatore: 'Creatore', consegne: 'Consegne', installa: 'Installa app',
+};
+
+/**
+ * Indirizzo per riaprire dal pannello (Visite) quello che ha guardato un visitatore:
+ * /prodotto/<id> per un prodotto, altrimenti /home?vai=…, ?categoria=…, ?marca=…, ?cerca=…
+ */
+export function indirizzoVista(tipo: string, titolo: string, prodottoId?: string | null): string {
+  if (tipo === 'prodotto') return prodottoId ? `/prodotto/${encodeURIComponent(prodottoId)}` : `/home?prodotto=${encodeURIComponent(titolo)}`;
+  if (tipo === 'categoria') return `/home?categoria=${encodeURIComponent(titolo)}`;
+  if (tipo === 'marca') return `/home?marca=${encodeURIComponent(titolo)}`;
+  if (tipo === 'ricerca') return `/home?cerca=${encodeURIComponent(titolo)}`;
+  const tab = Object.keys(NOMI_PAGINE).find((k) => NOMI_PAGINE[k] === titolo) || titolo;
+  return `/home?vai=${encodeURIComponent(tab)}`;
+}
+
 export interface InitialRoute {
   tab: NavTab;
   trackingToken: string | null;

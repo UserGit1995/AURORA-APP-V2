@@ -747,7 +747,7 @@ export const ICONA_TIPO: Record<string, string> = {
 export const IcoTipo: React.FC<{ t: string }> = ({ t }) => (
   <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ flex: 'none' }}><path d={ICONA_TIPO[t] || ICONA_TIPO.pagina} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
 );
-export type VistaBreve = { tipo: string; titolo: string; img?: string };
+export type VistaBreve = { tipo: string; titolo: string; img?: string; id?: string | null };
 
 /* ---------------- singola visita: foto della città, stemmi, bandiera e tutti i dati ---------------- */
 export type VisitaRiga = VisitaLuogo & {

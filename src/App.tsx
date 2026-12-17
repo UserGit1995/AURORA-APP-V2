@@ -23,7 +23,7 @@ import { warmSearchIndex } from './utils/productSearch';
 import { OPEN_REMOVE_BG_EVENT } from './components/AdminRemoveBgButton';
 import { CustomizationTrackingView } from './components/CustomizationTrackingView';
 import { loadChatSession, fetchClientUnread, adminUnreadCount } from './services/chat';
-import { parseInitialRoute, syncUrlWithTab, sharedProductIdFromUrl, clearSharedProductUrl } from './utils/deepLinks';
+import { parseInitialRoute, syncUrlWithTab, sharedProductIdFromUrl, clearSharedProductUrl, NOMI_PAGINE } from './utils/deepLinks';
 
 import { Product, CartItem, Order, NotificationItem, OrderTemplate } from './types';
 import { useAdmin } from './context/AdminContext';
@@ -128,13 +128,50 @@ export default function App() {
 
   // Visite: cosa guardano i clienti (pagine, categorie, marche, prodotti, ricerche)
   useEffect(() => {
-    const NOMI: Record<string, string> = {
-      home: 'Home', categorie: 'Categorie', offerte: 'Offerte', novita: 'Novità', 'piu-venduti': 'Più venduti', ordini: 'I miei ordini',
-      preferiti: 'Preferiti', confronta: 'Confronta', personalizza: 'Personalizzazioni', privacy: 'Privacy', termini: 'Termini',
-      tracking: 'Stato ordine', chat: 'Chat', creatore: 'Creatore', consegne: 'Consegne', installa: 'Installa app',
-    };
-    registraVista({ tipo: 'pagina', titolo: NOMI[activeTab] || activeTab });
+    registraVista({ tipo: 'pagina', titolo: NOMI_PAGINE[activeTab] || activeTab });
   }, [activeTab]);
+
+  // Dal pannello (Visite) si riapre quello che ha guardato un visitatore: ?vai= ?categoria= ?marca= ?cerca= ?prodotto=
+  const [richiesta] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    const p = new URLSearchParams(window.location.search);
+    const r = { vai: p.get('vai'), categoria: p.get('categoria'), marca: p.get('marca'), cerca: p.get('cerca'), prodotto: p.get('prodotto') };
+    return Object.values(r).some(Boolean) ? r : null;
+  });
+  const richiestaFatta = useRef(false);
+  useEffect(() => {
+    if (!richiesta || richiestaFatta.current) return;
+    if (richiesta.vai && NOMI_PAGINE[richiesta.vai]) {
+      richiestaFatta.current = true;
+      setActiveTab(richiesta.vai as NavTab);
+      return;
+    }
+    if (richiesta.cerca) {
+      richiestaFatta.current = true;
+      setSearchQuery(richiesta.cerca);
+      return;
+    }
+    if (richiesta.marca) {
+      richiestaFatta.current = true;
+      setSelectedBrandName(richiesta.marca);
+      return;
+    }
+    if (richiesta.categoria) {
+      if (!categoriesList.length) return;
+      richiestaFatta.current = true;
+      const n = richiesta.categoria.toLowerCase();
+      const c = categoriesList.find((x) => x.name.toLowerCase() === n);
+      if (c) { setSelectedCategoryId(c.id); setActiveTab('categorie'); }
+      return;
+    }
+    if (richiesta.prodotto) {
+      if (!productsList.length) return;
+      richiestaFatta.current = true;
+      const n = richiesta.prodotto.toLowerCase();
+      const pr = productsList.find((x) => x.name.toLowerCase() === n);
+      if (pr) setSelectedProduct(pr);
+    }
+  }, [richiesta, categoriesList, productsList]);
   useEffect(() => {
     if (!selectedCategoryId) return;
     const c = categoriesList.find((x) => x.id === selectedCategoryId);
