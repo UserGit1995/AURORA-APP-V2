@@ -144,6 +144,12 @@
 .na .a-send{width:46px;height:46px;border-radius:23px;background:linear-gradient(135deg,#5cc4f5,#2c96d8);color:var(--ink);display:grid;place-items:center}
 .na .a-tpl{display:flex;gap:6px;padding:10px 12px 0;overflow-x:auto;scrollbar-width:none}
 .na .a-tpl button{flex:none;height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--ln);font:500 12px var(--display);color:#cfe0ef}
+/* chat: la lista dei messaggi scorre dentro il riquadro, intestazione e casella di risposta restano sempre visibili */
+.na .a-chatw{grid-template-rows:minmax(0,1fr)}
+.na .a-chatw>.a-clist,.na .a-chatw>.a-thread{min-height:0}
+.na .a-thread{overflow:hidden}
+.na .a-thread>.a-msgs{flex:1 1 auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.na .a-thread>.a-thh,.na .a-thread>.a-avv,.na .a-thread>.a-tpl,.na .a-thread>.a-cin{flex:0 0 auto}
 /* misc sections */
 .na .a-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .na .a-tile{padding:18px;text-align:left;transition:transform .3s var(--spring),border-color .2s}
