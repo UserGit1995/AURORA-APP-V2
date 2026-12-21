@@ -82,6 +82,24 @@ function sistema(ua: string): string {
   return '';
 }
 
+
+/**
+ * Quando il visitatore arriva dall'app di Instagram, Facebook, TikTok o WhatsApp spesso il sito
+ * non riceve l'indirizzo di provenienza: lo ricaviamo dal browser interno dell'app o dai
+ * parametri del link (utm_source, fbclid, gclid, ttclid).
+ */
+function provenienzaDa(ua: string, parametri: string): string {
+  const q = parametri.toLowerCase();
+  const utm = /[?&]utm_source=([^&#]+)/.exec(q);
+  const fonte = utm ? dec(utm[1]) : '';
+  if (/instagram/i.test(ua) || /instagram|^ig$/.test(fonte)) return 'app://instagram';
+  if (/fban|fbav|fb_iab|fbios/i.test(ua) || /facebook|^fb$/.test(fonte) || /[?&]fbclid=/.test(q)) return 'app://facebook';
+  if (/musical_ly|bytedancewebview|tiktok/i.test(ua) || /tiktok/.test(fonte) || /[?&]ttclid=/.test(q)) return 'app://tiktok';
+  if (/whatsapp/.test(fonte)) return 'app://whatsapp';
+  if (/google/.test(fonte) || /[?&]gclid=/.test(q)) return 'https://www.google.com/';
+  return fonte ? 'utm://' + fonte.slice(0, 60) : '';
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -150,7 +168,7 @@ export default async function handler(req: any, res: any) {
     lat: Number(h(req, 'x-vercel-ip-latitude')) || null,
     lon: Number(h(req, 'x-vercel-ip-longitude')) || null,
     pagina: cut(body.pagina, 200),
-    provenienza: cut(body.provenienza, 300),
+    provenienza: cut(body.provenienza, 300) || provenienzaDa(ua, String(body.parametri || '')),
     dispositivo: dispositivo(ua),
     browser: browser(ua),
     sistema: sistema(ua),

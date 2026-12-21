@@ -30,7 +30,7 @@ export function installVisitTracker() {
       fetch('/api/track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ visitatore: id, pagina: location.pathname, provenienza: prov }),
+        body: JSON.stringify({ visitatore: id, pagina: location.pathname, provenienza: prov, parametri: location.search.slice(0, 300) }),
         keepalive: true,
       }).catch(() => {});
     setTimeout(send, 1500);

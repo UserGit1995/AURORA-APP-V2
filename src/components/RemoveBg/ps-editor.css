@@ -1,5 +1,4 @@
 /* Editor foto singola in stile Photoshop (grigio medio), come nel Design approvato */
-@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap');
 
 .ps-ed{flex:1;min-height:min(860px,calc(100dvh - 120px));display:flex;flex-direction:column;background:#6b6b6b;color:#f0f0f0;font-family:'Source Sans 3',system-ui,sans-serif;border-radius:12px;overflow:hidden;user-select:none;-webkit-user-select:none}
 .ps-ed button{font:inherit;cursor:pointer}

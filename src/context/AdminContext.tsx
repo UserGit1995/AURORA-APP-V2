@@ -26,6 +26,7 @@ import {
 } from '../services/supabase';
 import { applyFlashOffers, flashLiveKey, stripFlashFields } from '../utils/flashOffers';
 import { comeModeratore, getCurrentSessionUser } from '../services/authService';
+import { segnaNonContare } from '../utils/trackVisit';
 
 interface AdminContextType {
   currentUser: UserProfile | null;
@@ -433,6 +434,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id, currentUser?.role, isAdmin, isModeratore]);
   isAdminRef.current = isAdmin;
+  // chi entra come admin o moderatore non viene più contato nelle visite su questo dispositivo
+  useEffect(() => {
+    if (isAdmin) segnaNonContare();
+  }, [isAdmin]);
 
   // Cliente loggato: i suoi dati finiscono nel profilo del database (così l'admin lo vede
   // in "Utenti registrati") e, su un telefono nuovo, il profilo si completa dal database.
