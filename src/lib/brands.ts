@@ -16,6 +16,8 @@ export interface BrandSummary {
 // con un prodotto igienico/cosmetico: restano visibili solo dentro la loro
 // categoria normale.
 const EXCLUDED_BRAND_CATEGORY_NAMES = ['Accessori Pulizia'];
+// Raccolte di prodotti senza marca: stanno nel catalogo ma non sono una "marca" da mostrare
+const NOT_A_BRAND = /^(altre marche|linea professionale)$/i;
 
 function brandEligibleCategoryIds(categoriesList: Category[]): Set<string> {
   return new Set(
@@ -36,7 +38,7 @@ function brandEligibleCategoryIds(categoriesList: Category[]): Set<string> {
 export function buildBrandSummaries(categoriesList: Category[], subcategoriesList: Subcategory[]): BrandSummary[] {
   const eligibleCategoryIds = brandEligibleCategoryIds(categoriesList);
   const brandRows = subcategoriesList.filter(
-    (s) => !s.parentSubcategoryId && s.active && eligibleCategoryIds.has(s.categoryId)
+    (s) => !s.parentSubcategoryId && s.active && eligibleCategoryIds.has(s.categoryId) && !NOT_A_BRAND.test(s.name.trim())
   );
   const byName = new Map<string, BrandSummary>();
 

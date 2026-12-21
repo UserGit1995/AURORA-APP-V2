@@ -96,6 +96,43 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return currentSelectedCategory?.subCategories?.find((s) => s.id === activeFilterSubCategory);
   }, [currentSelectedCategory, activeFilterSubCategory]);
 
+  // Nelle categorie organizzate marca -> tipologia il cliente sceglie prima la TIPOLOGIA
+  // (es. Shampoo) e poi, se vuole, la MARCA. Le categorie Ho.Re.Ca. (solo sezioni) restano come prima.
+  const typeMode = !!currentSelectedCategory?.subCategories?.some((s) => (s.subSubCategories?.length || 0) > 0);
+  const normName = (n?: string | null) => (n || '').trim().toLowerCase();
+  const level2Options = useMemo(() => {
+    const subs = currentSelectedCategory?.subCategories || [];
+    if (!typeMode) return subs.map((s) => ({ id: s.id, name: s.name, image: s.image }));
+    const inCategory = products.filter((p) => p.categoryId === currentSelectedCategory?.id);
+    const names = new Map<string, string>();
+    for (const p of inCategory) {
+      const k = normName(p.subSubCategoryName);
+      if (k && !names.has(k)) names.set(k, (p.subSubCategoryName || '').trim());
+    }
+    return Array.from(names.entries())
+      .map(([k, name]) => ({ id: 't:' + k, name, image: undefined as string | undefined }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  }, [currentSelectedCategory, typeMode, products]);
+  const level3Options = useMemo(() => {
+    if (!activeFilterSubCategory) return [];
+    if (!activeFilterSubCategory.startsWith('t:')) {
+      return (currentSelectedSubCategory?.subSubCategories || []).map((s) => ({ id: s.id, name: s.name, image: s.image }));
+    }
+    const key = activeFilterSubCategory.slice(2);
+    const brandIds = new Set(
+      products
+        .filter((p) => p.categoryId === currentSelectedCategory?.id && normName(p.subSubCategoryName) === key && p.subCategoryId)
+        .map((p) => p.subCategoryId as string)
+    );
+    return (currentSelectedCategory?.subCategories || [])
+      .filter((b) => brandIds.has(b.id))
+      .map((b) => ({ id: b.id, name: b.name, image: b.image }))
+      .sort((a, b) => {
+        const other = (n: string) => (/^(altre marche|linea professionale)$/i.test(n) ? 1 : 0);
+        return other(a.name) - other(b.name) || a.name.localeCompare(b.name, 'it');
+      });
+  }, [activeFilterSubCategory, currentSelectedSubCategory, currentSelectedCategory, products]);
+
   const getHeaderInfo = () => {
     switch (viewType) {
       case 'offerte':
@@ -162,12 +199,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         return false;
       }
       // SubCategory filter (Level 2)
-      if (activeFilterSubCategory && product.subCategoryId !== activeFilterSubCategory) {
-        return false;
+      if (activeFilterSubCategory) {
+        if (activeFilterSubCategory.startsWith('t:')) {
+          if ((product.subSubCategoryName || '').trim().toLowerCase() !== activeFilterSubCategory.slice(2)) return false;
+        } else if (product.subCategoryId !== activeFilterSubCategory) {
+          return false;
+        }
       }
       // SubSubCategory filter (Level 3)
-      if (activeFilterSubSubCategory && product.subSubCategoryId !== activeFilterSubSubCategory) {
-        return false;
+      if (activeFilterSubSubCategory) {
+        // in modalità tipologia il secondo filtro è la marca (livello 1)
+        const val = activeFilterSubCategory?.startsWith('t:') ? product.subCategoryId : product.subSubCategoryId;
+        if (val !== activeFilterSubSubCategory) return false;
       }
       // Ricerca: tutte le parole devono comparire (singolare/plurale, accenti e maiuscole ignorati)
       if (searchScores && !searchScores.has(product)) {
@@ -546,11 +589,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
 
         {/* Level 2: Subcategory Pills (Appears when a Level 1 Category with subcategories is active) */}
-        {currentSelectedCategory && currentSelectedCategory.subCategories && currentSelectedCategory.subCategories.length > 0 && (
+        {currentSelectedCategory && level2Options.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto p-2 bg-[#0d1420] border border-sky-950/80 rounded-xl scrollbar-none">
             <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400 pl-1 shrink-0 flex items-center gap-1">
               <Layers className="w-3 h-3" />
-              <span>Sottocategorie:</span>
+              <span>{typeMode ? 'Tipologia:' : 'Sottocategorie:'}</span>
             </span>
 
             <button
@@ -567,7 +610,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               Tutte
             </button>
 
-            {currentSelectedCategory.subCategories.map((sub) => {
+            {level2Options.map((sub) => {
               const isSubSelected = activeFilterSubCategory === sub.id;
               return (
                 <button
@@ -599,11 +642,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         )}
 
         {/* Level 3: Micro-category Pills (Appears when a Level 2 Subcategory with micro-categories is active) */}
-        {currentSelectedSubCategory && currentSelectedSubCategory.subSubCategories && currentSelectedSubCategory.subSubCategories.length > 0 && (
+        {level3Options.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto p-2 bg-[#0d1420] border border-emerald-950/80 rounded-xl scrollbar-none">
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 pl-1 shrink-0 flex items-center gap-1">
               <Tag className="w-3 h-3" />
-              <span>Micro-categorie:</span>
+              <span>{typeMode ? 'Marca:' : 'Micro-categorie:'}</span>
             </span>
 
             <button
@@ -617,7 +660,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               Tutte
             </button>
 
-            {currentSelectedSubCategory.subSubCategories.map((micro) => {
+            {level3Options.map((micro) => {
               const isMicroSelected = activeFilterSubSubCategory === micro.id;
               return (
                 <button
