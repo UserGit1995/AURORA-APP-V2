@@ -201,10 +201,10 @@ export const generateOrderReceiptPdf = (order: Order): void => {
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
   if (isBusinessOrder) {
-    doc.text((vatAmount > 0 ? '• Riepilogo ordine per attività (IVA inclusa nel totale).' : '• Riepilogo ordine per attività (IVA non applicata).'), 18, finalY + 10);
+    doc.text('• Riepilogo ordine per attività.', 18, finalY + 10);
     doc.text('• Pagamento alla consegna, nessun pagamento online.', 18, finalY + 15);
   } else {
-    doc.text('• Riepilogo ordine cliente privato (senza applicazione IVA).', 18, finalY + 10);
+    doc.text('• Riepilogo ordine.', 18, finalY + 10);
     doc.text('• Pagamento alla consegna, nessun pagamento online.', 18, finalY + 15);
   }
   doc.text('• Consegna e orari da confermare con il cliente.', 18, finalY + 20);
@@ -222,7 +222,7 @@ export const generateOrderReceiptPdf = (order: Order): void => {
   doc.setFontSize(8);
   doc.setTextColor(...slateText);
 
-  doc.text('Imponibile Merci:', summaryX + 4, finalY + 6);
+  doc.text('Merce:', summaryX + 4, finalY + 6);
   doc.setFont('courier', 'normal');
   doc.text(`€ ${subtotal.toFixed(2)}`, summaryX + summaryWidth - 4, finalY + 6, { align: 'right' });
 
@@ -232,15 +232,6 @@ export const generateOrderReceiptPdf = (order: Order): void => {
   doc.text(shippingCost === 0 ? (order.shippingAddress?.deliveryOption === 'ritiro_sede' ? 'Ritiro in sede' : shippingCostLabel(order.shippingAddress?.province, order.shippingAddress?.city, order.shippingAddress?.postalCode)) : `€ ${shippingCost.toFixed(2)}`, summaryX + summaryWidth - 4, finalY + 12, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  if (isBusinessOrder) {
-    doc.text((vatAmount > 0 ? `IVA (${Math.round((vatAmount / (subtotal || 1)) * 100)}%):` : 'IVA (non applicata):'), summaryX + 4, finalY + 18);
-    doc.setFont('courier', 'normal');
-    doc.text(`€ ${vatAmount.toFixed(2)}`, summaryX + summaryWidth - 4, finalY + 18, { align: 'right' });
-  } else {
-    doc.text('IVA (Listino Privati):', summaryX + 4, finalY + 18);
-    doc.setFont('courier', 'normal');
-    doc.text('€ 0.00 (Esente)', summaryX + summaryWidth - 4, finalY + 18, { align: 'right' });
-  }
 
   // Total Bar Highlight
   doc.setFillColor(...darkNavy);
@@ -463,7 +454,7 @@ export const generateOrderHistoryPdf = (
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
-  doc.text(isIt ? 'TOTALE IMPONIBILE' : 'TAXABLE TOTAL', kpiBoxX + 5, startY + 22);
+  doc.text(isIt ? 'TOTALE MERCE' : 'GOODS TOTAL', kpiBoxX + 5, startY + 22);
   doc.setFont('courier', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(...darkNavy);
@@ -473,7 +464,7 @@ export const generateOrderHistoryPdf = (
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(2, 132, 199);
-  doc.text(isIt ? 'FATTURATO LORDO (IVA INC.)' : 'GROSS TOTAL (VAT INC.)', kpiBoxX + 46, startY + 22);
+  doc.text(isIt ? 'TOTALE' : 'TOTAL', kpiBoxX + 46, startY + 22);
   doc.setFont('courier', 'bold');
   doc.setFontSize(10.5);
   doc.setTextColor(2, 132, 199);
@@ -539,8 +530,8 @@ export const generateOrderHistoryPdf = (
       isIt ? 'Colli & Articoli' : 'Units & Items',
       isIt ? 'Vettore / AWB' : 'Courier / AWB',
       isIt ? 'Consegna' : 'Delivery',
-      isIt ? 'Imponibile' : 'Taxable',
-      isIt ? 'Totale IVA' : 'Total'
+      isIt ? 'Merce' : 'Goods',
+      isIt ? 'Totale' : 'Total'
     ]],
     body: ordersTableData,
     theme: 'striped',
@@ -719,7 +710,7 @@ export const generateOrderHistoryPdf = (
   doc.setFontSize(8);
   doc.setTextColor(...slateText);
 
-  doc.text(isIt ? 'Totale Imponibile Merci:' : 'Total Taxable Net:', summaryX + 4, currentFinalY + 6);
+  doc.text(isIt ? 'Totale merce:' : 'Goods total:', summaryX + 4, currentFinalY + 6);
   doc.setFont('courier', 'normal');
   doc.text(`€ ${totalNet.toFixed(2)}`, summaryX + summaryWidth - 4, currentFinalY + 6, { align: 'right' });
 
@@ -728,10 +719,6 @@ export const generateOrderHistoryPdf = (
   doc.setFont('courier', 'normal');
   doc.text(isIt ? 'Da concordare' : 'To be agreed', summaryX + summaryWidth - 4, currentFinalY + 12, { align: 'right' });
 
-  doc.setFont('helvetica', 'normal');
-  doc.text(isIt ? 'Totale IVA:' : 'Total VAT:', summaryX + 4, currentFinalY + 18);
-  doc.setFont('courier', 'normal');
-  doc.text(`€ ${totalVat.toFixed(2)}`, summaryX + summaryWidth - 4, currentFinalY + 18, { align: 'right' });
 
   // Highlighted Total Bar
   doc.setFillColor(...darkNavy);

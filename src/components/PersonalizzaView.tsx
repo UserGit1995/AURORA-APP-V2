@@ -184,7 +184,7 @@ export const PersonalizzaView: React.FC<PersonalizzaViewProps> = ({ onBackToHome
       `- Finitura materiale: ${finishLabel}`,
       `- Posizione logo: scala ${logoScale}%, X ${logoX}, Y ${logoY}, rotazione ${logoRotation}°`,
       `- Testo personalizzato: ${customText || 'Nessuno'}`,
-      `- Stima preventivo: €${estimate.totalPrice.toFixed(2)} (€${estimate.unitPrice.toFixed(3)}/pz, IVA esclusa)`,
+      `- Stima preventivo: €${estimate.totalPrice.toFixed(2)} (€${estimate.unitPrice.toFixed(3)}/pz)`,
       `- Note cliente: ${form.notes || 'Nessuna'}`,
     ].join('\n');
 
@@ -523,7 +523,7 @@ export const PersonalizzaView: React.FC<PersonalizzaViewProps> = ({ onBackToHome
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Totale (IVA escl.)</p>
+                  <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Totale</p>
                   <p className="text-xl font-bold text-sky-400">€ {estimate.totalPrice.toFixed(2)}</p>
                 </div>
               </div>

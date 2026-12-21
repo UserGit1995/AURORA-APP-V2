@@ -243,15 +243,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <div className="flex items-baseline justify-between mb-3">
                   <div>
                     <span className="text-2xl font-extrabold text-white">€{displayFinalPrice}</span>
-                    {vatPercent === 0 ? null : isBusinessCustomer ? (
-                      <span className="text-xs text-sky-400 ml-2 font-medium bg-sky-500/15 px-2 py-0.5 rounded border border-sky-500/25">
-                        con IVA {vatPercent}% (Netto €{totalPrice})
-                      </span>
-                    ) : (
-                      <span className="text-xs text-emerald-400 ml-2 font-medium bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/25">
-                        senza IVA (Prezzo Utente)
-                      </span>
-                    )}
                   </div>
                   {product.originalPrice && product.originalPrice > product.price && (
                     <span className="text-xs text-slate-500 line-through mr-2">
@@ -263,9 +254,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   )}
                   <span className="text-xs text-slate-400">
                     €{isBusinessCustomer ? (product.price * vatFactor).toFixed(2) : product.price.toFixed(2)} / {product.unit}
-                    <span className="text-[10px] ml-1 text-slate-500">
-                      {vatPercent === 0 ? '' : isBusinessCustomer ? '(IVA inc.)' : '(senza IVA)'}
-                    </span>
                   </span>
                 </div>
 

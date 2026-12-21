@@ -154,9 +154,8 @@ export const NuovaProductSheet: React.FC<NuovaProductSheetProps> = ({
               )}
 
               <div className="n-specs">
-                <div><small>Formato</small><b>{p.specs?.format || '—'}</b></div>
+                {p.specs?.format ? <div><small>Formato</small><b>{p.specs.format}</b></div> : null}
                 <div><small>Confezione</small><b>{p.packageQty || '1'} {p.unit || 'pz'}</b></div>
-                <div><small>Prezzo</small><b>{isBusinessCustomer && vatPercent > 0 ? 'IVA inclusa' : 'IVA esclusa'}</b></div>
                 <div><small>Disponibilità</small><b>{p.supplierMissing ? 'Non disponibile' : 'In magazzino'}</b></div>
               </div>
 

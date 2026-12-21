@@ -622,11 +622,11 @@ export const QuickReorderModal: React.FC<QuickReorderModalProps> = ({
                           <p className="text-[10px] text-slate-400">
                             {isAzienda ? (
                               <>
-                                €{(item.product.price * vatFactor).toFixed(2)}/cad{vatPercent > 0 ? ' (IVA inc.)' : ''} • <span className="text-sky-300 font-bold font-mono">€{((item.product.price * vatFactor) * item.quantity).toFixed(2)}</span>
+                                €{(item.product.price * vatFactor).toFixed(2)}/cad • <span className="text-sky-300 font-bold font-mono">€{((item.product.price * vatFactor) * item.quantity).toFixed(2)}</span>
                               </>
                             ) : (
                               <>
-                                €{item.product.price.toFixed(2)}/cad{vatPercent > 0 ? ' (senza IVA)' : ''} • <span className="text-emerald-300 font-bold font-mono">€{(item.product.price * item.quantity).toFixed(2)}</span>
+                                €{item.product.price.toFixed(2)}/cad • <span className="text-emerald-300 font-bold font-mono">€{(item.product.price * item.quantity).toFixed(2)}</span>
                               </>
                             )}
                           </p>
@@ -769,7 +769,7 @@ export const QuickReorderModal: React.FC<QuickReorderModalProps> = ({
                 {/* Subtotal & Summary */}
                 <div className="space-y-1 text-xs pt-1 border-t border-[#1c2433]">
                   <div className="flex justify-between text-slate-400 text-[11px]">
-                    <span>Imponibile ({totalColli} colli):</span>
+                    <span>Subtotale ({totalColli} colli):</span>
                     <span className="font-mono text-white">€{subtotal.toFixed(2)}</span>
                   </div>
                   {discount.total > 0 && (
@@ -778,12 +778,7 @@ export const QuickReorderModal: React.FC<QuickReorderModalProps> = ({
                       <span className="font-mono">-€{discount.total.toFixed(2)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-slate-400 text-[11px]">
-                    <span>{isAzienda ? (vatPercent > 0 ? `IVA ${vatPercent}% (Attività/Aziende):` : 'IVA (non applicata):') : 'IVA (0% - Listino Privati):'}</span>
-                    <span className={`font-mono ${isAzienda ? 'text-white' : 'text-emerald-400'}`}>
-                      {isAzienda ? `€${vat.toFixed(2)}` : '€0.00 (non applicata)'}
-                    </span>
-                  </div>
+                  
                   <div className="flex justify-between text-slate-400 text-[11px]">
                     <span>Consegna:</span>
                     <span className="font-mono text-white">
@@ -797,7 +792,7 @@ export const QuickReorderModal: React.FC<QuickReorderModalProps> = ({
                     </span>
                   </div>
                   <div className="flex justify-between text-sm font-bold text-white pt-1">
-                    <span>{isAzienda && vatPercent > 0 ? 'Totale Documento (con IVA):' : 'Totale Documento:'}</span>
+                    <span>Totale Documento:</span>
                     <span className={`font-mono ${isAzienda ? 'text-sky-400' : 'text-emerald-400'}`}>
                       €{total.toFixed(2)}
                     </span>

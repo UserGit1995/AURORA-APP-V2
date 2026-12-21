@@ -159,7 +159,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-white truncate">{prod.name}</p>
-                    <p className="text-[11px] text-slate-400 font-mono">€{prod.price.toFixed(2)} +IVA</p>
+                    <p className="text-[11px] text-slate-400 font-mono">€{prod.price.toFixed(2)}</p>
                   </div>
                   <button
                     id={`quick-add-compare-${prod.id}`}
@@ -284,7 +284,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                                 €{isBusinessCustomer ? (product.price * vatFactor).toFixed(2) : product.price.toFixed(2)}
                               </span>
                               <span className="text-[10px] text-slate-400">
-                                {vatPercent === 0 ? '' : isBusinessCustomer ? `+IVA (${vatPercent}%)` : 'senza IVA'} / {product.unit}
+                                {product.unit}
                               </span>
                             </div>
 
@@ -376,27 +376,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     );
                   })()}
 
-                  {/* Prezzo con IVA */}
-                  {(() => {
-                    if (vatPercent === 0) return null;
-                    const values = comparedProducts.map((p) => p.price * vatFactor);
-                    const diff = isRowDifferent(values);
-                    if (highlightDifferences && !diff) return null;
-
-                    return (
-                      <tr className={`hover:bg-[#1a2230]/50 ${diff && highlightDifferences ? 'bg-amber-500/10' : ''}`}>
-                        <td className="p-3.5 sm:p-4 font-semibold text-slate-400 bg-[#0d1420] border-r border-[#1c2433]">
-                          {`Prezzo IVA ${vatPercent}% inclusa`}
-                        </td>
-                        {comparedProducts.map((p) => (
-                          <td key={p.id} className="p-3.5 sm:p-4 font-mono text-slate-400 border-r last:border-r-0 border-[#1c2433]">
-                            €{(p.price * vatFactor).toFixed(2)}
-                          </td>
-                        ))}
-                        {comparedProducts.length < 4 && <td className="bg-[#0d1420]/50" />}
-                      </tr>
-                    );
-                  })()}
+                  
 
                   {/* Sconti & Promozioni attive */}
                   {(() => {
@@ -675,7 +655,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                             {product.name}
                           </h4>
                           <p className="text-[11px] text-slate-400 font-mono">
-                            €{product.price.toFixed(2)} +IVA • {product.specs.format}
+                            €{product.price.toFixed(2)} • {product.specs.format}
                           </p>
                         </div>
                       </div>

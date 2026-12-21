@@ -373,3 +373,5 @@ html.ng-on .n-ck button[class*="bg-sky-500/"] *{color:#fff !important}
 /* Prodotto tolto dal fornitore (Mondo Sapone) */
 .n-pd-stock.n-pd-na{color:#64748b}.n-pd-stock.n-pd-na i{background:#94a3b8;animation:none}
 .n-pd-add:disabled{background:#e2e8f0!important;color:#64748b!important;box-shadow:none;cursor:not-allowed}
+
+.n-specs div:last-child:nth-child(odd){grid-column:1/-1}

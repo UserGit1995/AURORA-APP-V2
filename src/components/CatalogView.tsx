@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useDeferredValue } from 'react';
+import React, { useState, useMemo, useDeferredValue, useEffect } from 'react';
 import { useCardRenderer } from '../nuova/cardContext';
 import { imageFirst } from '../utils/imageFirst';
 import { AdminImageFinderButton } from './AdminImageFinderButton';
@@ -132,6 +132,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         return other(a.name) - other(b.name) || a.name.localeCompare(b.name, 'it');
       });
   }, [activeFilterSubCategory, currentSelectedSubCategory, currentSelectedCategory, products]);
+
+  // il pulsante scelto (tipologia / marca) resta sempre in vista nella sua fila, anche sul telefono
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      document.querySelectorAll<HTMLElement>('button[data-pill-on="1"]').forEach((b) => {
+        const row = b.parentElement;
+        if (!row || row.scrollWidth <= row.clientWidth) return;
+        const left = b.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+        if (left < row.scrollLeft || left + b.offsetWidth > row.scrollLeft + row.clientWidth) {
+          row.scrollLeft = Math.max(0, left - (row.clientWidth - b.offsetWidth) / 2);
+        }
+      });
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [activeFilterSubCategory, activeFilterSubSubCategory]);
 
   const getHeaderInfo = () => {
     switch (viewType) {
@@ -437,9 +452,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   {selectedProductIds.length > 0 && (
                     <span className="text-slate-300 ml-1">
                       (€ {isBusinessCustomer ? (totalSelectedPrice * vatFactor).toFixed(2) : totalSelectedPrice.toFixed(2)}{' '}
-                      <span className={isBusinessCustomer ? "text-sky-400" : "text-emerald-400"}>
-                        {vatPercent === 0 ? '' : isBusinessCustomer ? 'con IVA' : 'senza IVA'}
-                      </span>)
+                      )
                     </span>
                   )}
                 </span>
@@ -615,6 +628,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               return (
                 <button
                   key={sub.id}
+                  data-pill-on={isSubSelected ? '1' : undefined}
                   onClick={() => {
                     const next = isSubSelected ? null : sub.id;
                     setActiveFilterSubCategory(next);
@@ -665,6 +679,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               return (
                 <button
                   key={micro.id}
+                  data-pill-on={isMicroSelected ? '1' : undefined}
                   onClick={() => {
                     setActiveFilterSubSubCategory(isMicroSelected ? null : micro.id);
                   }}
@@ -992,9 +1007,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   <strong>
                     € {isBusinessCustomer ? (totalSelectedPrice * vatFactor).toFixed(2) : totalSelectedPrice.toFixed(2)}
                   </strong>{' '}
-                  <span className={`font-semibold ${isBusinessCustomer ? 'text-sky-400' : 'text-emerald-400'}`}>
-                    {vatPercent === 0 ? '' : isBusinessCustomer ? `(con IVA ${vatPercent}%)` : '(senza IVA)'}
-                  </span>
                 </div>
               </div>
             </div>

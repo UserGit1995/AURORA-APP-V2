@@ -315,6 +315,20 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
 
   /* ---- grafica 2026: barra, menu laterale a icone, home e elenchi come nella bozza approvata ---- */
   const [lista, setLista] = useState<string | null>(null);
+  // campanella: elenco delle novità, ognuna porta alla sua pagina
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifItems = [
+    { n: toDo, tab: 'orders' as AdmTab, one: 'ordine da gestire', many: 'ordini da gestire' },
+    { n: p.chatUnread, tab: 'chat' as AdmTab, one: 'messaggio in chat da leggere', many: 'messaggi in chat da leggere' },
+    { n: p.newRequests, tab: 'requests' as AdmTab, one: 'nuova richiesta di personalizzazione', many: 'nuove richieste di personalizzazione' },
+  ].filter((x) => x.n > 0 && (!isModeratore || MOD_TABS.includes(x.tab)));
+  useEffect(() => {
+    if (!notifOpen) return;
+    const close = (e: Event) => { if (!(e.target as HTMLElement)?.closest?.('.p26-notif, .p26-hb[aria-label="Notifiche"]')) setNotifOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setNotifOpen(false); };
+    document.addEventListener('mousedown', close); document.addEventListener('touchstart', close); window.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('touchstart', close); window.removeEventListener('keydown', esc); };
+  }, [notifOpen]);
   const tabGroup = p26GroupOf(p.activeTab as P26Tab);
   const railOn = lista || (p.activeTab === 'overview' ? 'home' : tabGroup?.id || 'home');
   const listGroup = lista ? P26_GROUPS.find((g) => g.id === lista) || null : null;
@@ -361,9 +375,21 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
       <P26Header
         notif={notif}
         onSearch={() => { setLista(null); searchAll(); }}
-        onNotif={() => { setLista(null); go('overview'); }}
+        onNotif={() => setNotifOpen((v) => !v)}
         onSite={p.onClose}
       />
+      {notifOpen && (
+        <div className="p26-notif" role="dialog" aria-label="Notifiche">
+          <p className="p26-nt">Notifiche</p>
+          {notifItems.length === 0 ? (
+            <p className="p26-nv">Nessuna novità: è tutto in ordine.</p>
+          ) : notifItems.map((x) => (
+            <button key={x.tab} type="button" onClick={() => { setNotifOpen(false); setLista(null); go(x.tab); }}>
+              <b>{x.n}</b><span>{x.n === 1 ? x.one : x.many}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="p26-body">
         <P26Rail active={railOn} onPick={pick26} />
         <main className={`p26-main${full26 ? ' p26-full' : ''}`} ref={viewRef}>

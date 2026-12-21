@@ -103,7 +103,6 @@ export function ProductCard({ product }: { product: ProductRow }) {
         <div className="flex items-center justify-between mt-2.5 pt-1.5 border-t border-[#122340]">
           <div>
             <span className="text-white text-xs font-bold">€{Number(price).toFixed(2)}</span>
-            <span className="text-slate-400 text-[10px] ml-1">+IVA</span>
           </div>
           <button
             onClick={(e) => {

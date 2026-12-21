@@ -407,3 +407,11 @@
  /* magazzino: il nome dell'articolo va su due righe invece di essere tagliato */
  .na.p26 .a-mrow .a-tx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
 }
+
+/* campanella: elenco notifiche */
+.na.p26 .p26-notif{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 60px);right:10px;width:min(340px,calc(100vw - 20px));background:#fff;border-radius:16px;box-shadow:0 10px 34px rgba(11,26,46,.22);padding:8px;color:#0b1a2e}
+.na.p26 .p26-notif .p26-nt{margin:6px 10px 6px;font-weight:700;font-size:15px}
+.na.p26 .p26-notif .p26-nv{margin:4px 10px 10px;color:#5b6b80;font-size:14px}
+.na.p26 .p26-notif button{width:100%;display:flex;align-items:center;gap:12px;border:0;border-top:1px solid #e3f0f8;background:#fff;padding:12px 10px;text-align:left;font-size:15px;color:#0b1a2e;cursor:pointer;border-radius:10px}
+.na.p26 .p26-notif button:hover{background:#f0f7fd}
+.na.p26 .p26-notif button b{min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:#d62f3b;color:#fff;display:grid;place-items:center;font-size:14px}

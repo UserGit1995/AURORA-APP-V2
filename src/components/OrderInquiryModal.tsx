@@ -146,7 +146,7 @@ export const OrderInquiryModal: React.FC<OrderInquiryModalProps> = ({
           `• Numero Ordine B2B: #${order.id}\n` +
           `• Data Fornitura: ${orderDate}\n` +
           `• Intestazione: ${clientName}\n` +
-          `• Totale Fornitura: €${order.total.toFixed(2)} (IVA inclusa)\n\n` +
+          `• Totale Fornitura: €${order.total.toFixed(2)}\n\n` +
           `Tale documento è necessario per la nostra registrazione interna di magazzino e quadratura contabile.\n\n` +
           (customNotes ? `Riferimento interno:\n${customNotes}\n\n` : '') +
           `Ringraziando anticipatamente per la disponibilità, inviamo cordiali saluti.\n\n` +

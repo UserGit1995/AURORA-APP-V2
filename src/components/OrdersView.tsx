@@ -544,7 +544,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 
                   <div className="flex items-center justify-between sm:justify-end gap-4">
                     <div className="text-left sm:text-right">
-                      <span className="text-[11px] text-slate-400 block">{language === 'it' ? 'Totale Imponibile + IVA' : 'Total Taxable + VAT'}</span>
+                      <span className="text-[11px] text-slate-400 block">{language === 'it' ? 'Totale' : 'Total'}</span>
                       <span className="text-base sm:text-lg font-bold text-white font-mono">
                         €{order.total.toFixed(2)}
                       </span>
@@ -862,7 +862,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       <Package className="w-4 h-4 text-sky-400" />
                       <span>Dettaglio Articoli Ordinati ({selectedDetailOrder.itemsCount} colli)</span>
                     </h4>
-                    <span className="text-[11px] text-slate-400">Prezzi B2B al netto di IVA</span>
+                    
                   </div>
 
                   <div className="bg-[#0d1420] border border-[#1c2433] rounded-2xl overflow-hidden shadow-inner">
@@ -997,7 +997,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         return (
                           <div className="space-y-2 text-xs">
                             <div className="flex justify-between text-slate-400">
-                              <span className="text-slate-400">Imponibile Merci:</span>
+                              <span className="text-slate-400">Merce:</span>
                               <span className="font-mono font-medium">€{subtotal.toFixed(2)}</span>
                             </div>
 
@@ -1010,15 +1010,11 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                               </span>
                             </div>
 
-                            <div className="flex justify-between text-slate-400">
-                              <span className="text-slate-400">{vatAmount > 0 && subtotal > 0 ? `IVA (${Math.round((vatAmount / subtotal) * 100)}%):` : 'IVA (non applicata):'}</span>
-                              <span className="font-mono font-medium">€{vatAmount.toFixed(2)}</span>
-                            </div>
+                            
 
                             <div className="mt-3 pt-3 border-t border-[#1c2433] flex justify-between items-baseline">
                               <div>
                                 <span className="text-xs font-bold text-white block">Totale Documento</span>
-                                <span className="text-[10px] text-slate-400">Imponibile + IVA inclusa</span>
                               </div>
                               <span className="text-xl font-bold font-mono text-white text-right">
                                 €{selectedDetailOrder.total.toFixed(2)}
@@ -1430,7 +1426,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       <span className="text-sky-300 font-bold">{totalItems} {language === 'it' ? 'colli totali' : 'total units'}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400">{language === 'it' ? 'Totale Forniture (IVA inc.):' : 'Total Spend (VAT inc.):'}</span>
+                      <span className="text-slate-400">{language === 'it' ? 'Totale Forniture:' : 'Total Spend:'}</span>
                       <span className="text-base font-bold font-mono text-white">€ {totalGross.toFixed(2)}</span>
                     </div>
                   </div>
@@ -1458,7 +1454,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Check className="w-3 h-3 text-sky-400 shrink-0" />
-                    <span>{language === 'it' ? 'Riepilogo Imponibile & IVA' : 'Taxable & VAT Summary'}</span>
+                    <span>{language === 'it' ? 'Riepilogo dei totali' : 'Totals summary'}</span>
                   </div>
                 </div>
               </div>

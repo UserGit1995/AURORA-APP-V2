@@ -475,11 +475,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                         <span className="text-sm font-bold text-white font-mono">
                           €{isBusinessCustomer ? (lastScannedProduct.price * vatFactor).toFixed(2) : lastScannedProduct.price.toFixed(2)}
                         </span>
-                        <span className="text-[11px] text-slate-400">
-                          {vatPercent === 0 ? '' : isBusinessCustomer 
-                            ? `(con IVA ${vatPercent}% - Netto €${lastScannedProduct.price.toFixed(2)})` 
-                            : '(senza IVA)'}
-                        </span>
                       </div>
                     </div>
                   </div>

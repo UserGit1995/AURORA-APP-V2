@@ -305,7 +305,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         </div>
         <div className="sfoot">
           <div className="tot">
-            <small>{discount.total > 0 ? `Totale IVA esclusa · ${discount.label}` : 'Totale IVA esclusa'}</small>
+            <small>{discount.total > 0 ? `Totale · ${discount.label}` : 'Totale'}</small>
             <b>{eur(netGoods)}</b>
           </div>
           <button
@@ -485,7 +485,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <span className="text-[11px] text-slate-400 font-medium">
                         Listino:{' '}
                         <strong className={isAzienda ? "text-sky-300" : "text-emerald-300"}>
-                          {isAzienda ? `Attività / Fornitore${vatPercent > 0 ? ` (con IVA ${vatPercent}%)` : ''}` : `Cliente Privato${vatPercent > 0 ? ' (senza IVA)' : ''}`}
+                          {isAzienda ? 'Attività / Fornitore' : 'Cliente Privato'}
                         </strong>
                       </span>
                     </div>
@@ -631,7 +631,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               €{((item.product.price * vatFactor) * item.quantity).toFixed(2)}
                             </span>
                             <span className="text-[10px] text-slate-400 ml-1">
-                              (€{(item.product.price * vatFactor).toFixed(2)}{vatPercent > 0 ? ' con IVA' : ''})
+                              (€{(item.product.price * vatFactor).toFixed(2)})
                             </span>
                           </div>
                         ) : (
@@ -640,7 +640,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               €{(item.product.price * item.quantity).toFixed(2)}
                             </span>
                             <span className="text-[10px] text-slate-400 ml-1">
-                              (€{item.product.price.toFixed(2)}{vatPercent > 0 ? ' senza IVA' : ''})
+                              (€{item.product.price.toFixed(2)})
                             </span>
                           </div>
                         )}
@@ -684,29 +684,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <div className="space-y-1.5 text-xs text-slate-400">
                     {isAzienda ? (
                       <>
-                        <div className="flex justify-between">
-                          <span>Imponibile Netto:</span>
-                          <span className="font-mono text-white font-medium">€{subtotal.toFixed(2)}</span>
-                        </div>
                         {discount.total > 0 && (
                           <div className="flex justify-between">
                             <span className="text-amber-300">{discount.label}:</span>
                             <span className="font-mono text-amber-300 font-medium">-€{discount.total.toFixed(2)}</span>
                           </div>
                         )}
-                        <div className="flex justify-between">
-                          <span>{vatPercent > 0 ? `IVA (${vatPercent}% per Attività/Aziende):` : 'IVA (non applicata):'}</span>
-                          <span className="font-mono text-white font-medium">€{vat.toFixed(2)}</span>
-                        </div>
                         <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-[#1c2433]">
-                          <span>{vatPercent > 0 ? 'Totale Fornitura (IVA inclusa):' : 'Totale Ordine:'}</span>
+                          <span>{vatPercent > 0 ? 'Totale Fornitura:' : 'Totale Ordine:'}</span>
                           <span className="text-sky-400 font-mono">€{goodsTotal.toFixed(2)}</span>
                         </div>
                       </>
                     ) : (
                       <>
                         <div className="flex justify-between">
-                          <span>Imponibile:</span>
+                          <span>Subtotale:</span>
                           <span className="font-mono text-white font-medium">€{subtotal.toFixed(2)}</span>
                         </div>
                         {discount.total > 0 && (
@@ -715,12 +707,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             <span className="font-mono text-amber-300 font-medium">-€{discount.total.toFixed(2)}</span>
                           </div>
                         )}
-                        <div className="flex justify-between">
-                          <span className="text-emerald-400">IVA (0% - Listino Utenti Privati):</span>
-                          <span className="font-mono text-emerald-400 font-medium">€0.00 (non applicata)</span>
-                        </div>
+                        
                         <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-[#1c2433]">
-                          <span>Totale Ordine (Senza IVA):</span>
+                          <span>Totale Ordine:</span>
                           <span className="text-emerald-400 font-mono">€{goodsTotal.toFixed(2)}</span>
                         </div>
                       </>
@@ -806,8 +795,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </div>
                   <p className="text-[11px] text-slate-400 mt-2">
                     {customerType === 'azienda'
-                      ? `✓ Attività: ${vatPercent > 0 ? `prezzi con IVA ${vatPercent}%` : 'prezzi senza IVA'} (P.IVA obbligatoria)`
-                      : '✓ Privato: prezzi senza IVA (codice fiscale obbligatorio)'}
+                      ? '✓ Attività (P.IVA obbligatoria)'
+                      : '✓ Privato (codice fiscale obbligatorio)'}
                   </p>
                 </div>
 
@@ -1113,7 +1102,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-slate-400">
-                    {isAzienda && vatPercent > 0 ? `Totale Fornitura (IVA ${vatPercent}% inc.):` : 'Totale Ordine:'}
+                    {isAzienda && vatPercent > 0 ? 'Totale Fornitura:' : 'Totale Ordine:'}
                   </span>
                   <span className={`text-base font-bold font-mono ${isAzienda ? 'text-sky-400' : 'text-emerald-400'}`}>
                     €{total.toFixed(2)}

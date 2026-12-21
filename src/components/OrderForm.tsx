@@ -138,7 +138,7 @@ export function OrderForm({ open, onClose }: { open: boolean; onClose: () => voi
                 </div>
               ) : null}
               <div className="flex items-center justify-between text-sm pt-1">
-                <span className="text-muted-foreground">Totale (+IVA)</span>
+                <span className="text-muted-foreground">Totale</span>
                 <span className="font-bold text-foreground text-base">€ {grandTotal.toFixed(2)}</span>
               </div>
               {freeShippingAt !== null && appliedShipping > 0 && (

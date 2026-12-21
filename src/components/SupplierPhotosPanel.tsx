@@ -14,6 +14,8 @@ import { Product } from '../types';
  */
 
 const CONCURRENCY = 3;
+/** foto collegata a un altro sito (non salvata nel nostro spazio) */
+const isExternalImage = (url?: string) => !!url && /^https?:\/\//i.test(url) && !/\.supabase\.co\/storage\//i.test(url);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function toJpeg(blob: Blob, maxDim = 900): Promise<Blob> {
@@ -54,7 +56,8 @@ export const SupplierPhotosPanel: React.FC = () => {
   const [lastError, setLastError] = useState('');
   const stopRef = useRef(false);
 
-  const todo = useMemo(() => baseProductsList.filter((p) => isSupplierImage(p.image)), [baseProductsList]);
+  // foto del fornitore (Yollgo) e foto prese da altri siti (es. cataloghi esterni): tutte vanno copiate nel nostro spazio
+  const todo = useMemo(() => baseProductsList.filter((p) => isSupplierImage(p.image) || isExternalImage(p.image)), [baseProductsList]);
 
   const copyOne = async (p: Product): Promise<Outcome> => {
     const sb = getSupabase();
@@ -127,10 +130,10 @@ export const SupplierPhotosPanel: React.FC = () => {
     <div className="p-4 sm:p-6 space-y-4 text-left text-sm">
       <div className="bg-[#0d1420] border border-[#1c2433] rounded-2xl p-4 sm:p-5 space-y-3">
         <p className="text-white font-semibold">
-          Foto ancora collegate al sito del fornitore: <span className="text-amber-300">{todo.length}</span>
+          Foto ancora collegate al sito del fornitore o ad altri siti: <span className="text-amber-300">{todo.length}</span>
         </p>
         <p className="text-xs text-slate-400">
-          Queste foto spesso non si vedono perché il sito del fornitore non le mostra fuori dal suo catalogo. Premendo
+          Queste foto stanno su siti esterni: possono sparire o non vedersi in qualsiasi momento. Premendo
           "Avvia", l'app le scarica una per una, le salva nel tuo spazio e le collega al prodotto. Puoi lasciarla lavorare
           da sola con questa pagina aperta (meglio dal computer): se il server chiede una pausa, aspetta e riprende in
           automatico. Se una foto non si può scaricare, il prodotto resta com'è: non viene cancellato niente.
