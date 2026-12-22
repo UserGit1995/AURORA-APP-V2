@@ -159,6 +159,33 @@ export const NuovaProductSheet: React.FC<NuovaProductSheetProps> = ({
                 <div><small>Disponibilità</small><b>{p.supplierMissing ? 'Non disponibile' : 'In magazzino'}</b></div>
               </div>
 
+              {p.description?.trim() ? (
+                <>
+                  <h4 className="n-pd-sec"><Ic n="doc" s={18} /> Descrizione</h4>
+                  <p className="n-pd-desc">{p.description.trim()}</p>
+                </>
+              ) : null}
+              {p.specs?.prod?.length ? (
+                <>
+                  <h4 className="n-pd-sec"><Ic n="sliders" s={18} /> Caratteristiche del prodotto</h4>
+                  <div className="n-specs wide">
+                    {p.specs.prod.map(([k, v], i) => (
+                      <div key={i}><small>{k}</small><b>{v}</b></div>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              {p.specs?.conf?.length ? (
+                <>
+                  <h4 className="n-pd-sec"><Ic n="package" s={18} /> Confezione e cartone</h4>
+                  <div className="n-specs wide tre">
+                    {p.specs.conf.map(([k, v], i) => (
+                      <div key={i}><small>{k}</small><b>{v}</b></div>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+
               <div className="n-dlv">
                 <Bi n="truck" s={30} />
                 <span>

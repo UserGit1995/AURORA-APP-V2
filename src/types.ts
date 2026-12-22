@@ -60,6 +60,10 @@ export interface Product {
     format: string;
     fragrance?: string;
     certifications?: string[];
+    /** Caratteristiche del prodotto mostrate nella scheda: [nome, valore], es. ['Misure', '16 × 16 × 9 cm'] */
+    prod?: [string, string][];
+    /** Confezione e cartone: [nome, valore], es. ['Pezzi per confezione', '50'] */
+    conf?: [string, string][];
   };
 }
 

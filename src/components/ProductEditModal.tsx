@@ -98,6 +98,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
     setFormData((prev) => ({
       ...prev,
       specs: {
+        ...prev.specs,
         format: prev.specs?.format || '1000 ml',
         fragrance: prev.specs?.fragrance || '',
         certifications: [...(prev.specs?.certifications || []), certInput.trim()],
@@ -110,6 +111,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
     setFormData((prev) => ({
       ...prev,
       specs: {
+        ...prev.specs,
         format: prev.specs?.format || '1000 ml',
         fragrance: prev.specs?.fragrance || '',
         certifications: (prev.specs?.certifications || []).filter((_, i) => i !== index),
