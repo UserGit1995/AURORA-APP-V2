@@ -9,7 +9,15 @@ import { PLACEHOLDER_IMAGE } from '../utils/imageRepair';
 import { Ic, Bi, vib, eur } from './Icona';
 import { flyToCart, toast, burst } from './fx';
 
-type Scheda = { d: string; p: [string, string][]; c: [string, string][] };
+/** d descrizione, p caratteristiche, c confezione, m composizione (alimenti animali), i ingredienti, w avvertenze */
+type Scheda = {
+  d: string;
+  p: [string, string][];
+  c: [string, string][];
+  m?: [string, string][];
+  i?: string;
+  w?: string;
+};
 const schedeCache: Record<string, Promise<Record<string, Scheda>>> = {};
 /** Descrizione e specifiche già pronte per gli articoli che non le hanno salvate nel database
  *  (file in /nuova/schede/, divisi per le prime due lettere dell'id). */
@@ -223,6 +231,30 @@ export const NuovaProductSheet: React.FC<NuovaProductSheetProps> = ({
                     ))}
                   </div>
                 </>
+              ) : null}
+
+              {extra && (extra.i || extra.m?.length || extra.w) ? (
+                <div className="n-pd-more">
+                  {extra.m?.length ? (
+                    <details>
+                      <summary>Composizione <Ic n="chev" s={16} /></summary>
+                      {extra.m.map(([k, v], i) => <p key={i}><b>{k}</b> {v}</p>)}
+                    </details>
+                  ) : null}
+                  {extra.i ? (
+                    <details>
+                      <summary>Ingredienti <Ic n="chev" s={16} /></summary>
+                      <p>{extra.i}</p>
+                    </details>
+                  ) : null}
+                  {extra.w ? (
+                    <details>
+                      <summary>Avvertenze <Ic n="chev" s={16} /></summary>
+                      <p>{extra.w}</p>
+                    </details>
+                  ) : null}
+                  <small>Il produttore può aggiornare la formula: fa sempre fede l'etichetta sulla confezione.</small>
+                </div>
               ) : null}
 
               <div className="n-dlv">
