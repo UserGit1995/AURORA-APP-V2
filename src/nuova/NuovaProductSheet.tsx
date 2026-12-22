@@ -9,6 +9,24 @@ import { PLACEHOLDER_IMAGE } from '../utils/imageRepair';
 import { Ic, Bi, vib, eur } from './Icona';
 import { flyToCart, toast, burst } from './fx';
 
+type Scheda = { d: string; p: [string, string][]; c: [string, string][] };
+const schedeCache: Record<string, Promise<Record<string, Scheda>>> = {};
+/** Descrizione e specifiche già pronte per gli articoli che non le hanno salvate nel database
+ *  (file in /nuova/schede/, divisi per le prime due lettere dell'id). */
+function caricaScheda(id: string): Promise<Scheda | null> {
+  const k = (id || '').slice(0, 2).toLowerCase();
+  if (!/^[0-9a-f]{2}$/.test(k)) return Promise.resolve(null);
+  if (!schedeCache[k]) {
+    schedeCache[k] = fetch(`/nuova/schede/${k}.json`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => {
+        delete schedeCache[k];
+        return {};
+      });
+  }
+  return schedeCache[k].then((m) => m[id] || null);
+}
+
 export interface NuovaProductSheetProps {
   product: Product | null;
   onClose: () => void;
@@ -50,6 +68,7 @@ export const NuovaProductSheet: React.FC<NuovaProductSheetProps> = ({
   const imgRef = useRef<HTMLImageElement>(null);
   const heartRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const [extra, setExtra] = useState<Scheda | null>(null);
 
   useEffect(() => {
     if (product) {
@@ -70,7 +89,23 @@ export const NuovaProductSheet: React.FC<NuovaProductSheetProps> = ({
   }, [open]);
 
   const p = product || shown;
+  const pid = p?.id || '';
+  const haDati = !!(p?.description?.trim() || p?.specs?.prod?.length || p?.specs?.conf?.length);
+  useEffect(() => {
+    setExtra(null);
+    if (!pid || haDati) return;
+    let vivo = true;
+    caricaScheda(pid).then((x) => {
+      if (vivo) setExtra(x);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [pid, haDati]);
   if (!p) return null;
+  const descrizione = p.description?.trim() || extra?.d || '';
+  const caratt = p.specs?.prod?.length ? p.specs.prod : extra?.p || [];
+  const cartone = p.specs?.conf?.length ? p.specs.conf : extra?.c || [];
 
   const f = isBusinessCustomer ? vatFactor : 1;
   const unit = p.price * f;
@@ -159,27 +194,27 @@ export const NuovaProductSheet: React.FC<NuovaProductSheetProps> = ({
                 <div><small>Disponibilità</small><b>{p.supplierMissing ? 'Non disponibile' : 'In magazzino'}</b></div>
               </div>
 
-              {p.description?.trim() ? (
+              {descrizione ? (
                 <>
                   <h4 className="n-pd-sec"><Ic n="doc" s={18} /> Descrizione</h4>
-                  <p className="n-pd-desc">{p.description.trim()}</p>
+                  <p className="n-pd-desc">{descrizione}</p>
                 </>
               ) : null}
-              {p.specs?.prod?.length ? (
+              {caratt.length ? (
                 <>
                   <h4 className="n-pd-sec"><Ic n="sliders" s={18} /> Caratteristiche del prodotto</h4>
                   <div className="n-specs wide">
-                    {p.specs.prod.map(([k, v], i) => (
+                    {caratt.map(([k, v], i) => (
                       <div key={i}><small>{k}</small><b>{v}</b></div>
                     ))}
                   </div>
                 </>
               ) : null}
-              {p.specs?.conf?.length ? (
+              {cartone.length ? (
                 <>
                   <h4 className="n-pd-sec"><Ic n="package" s={18} /> Confezione e cartone</h4>
                   <div className="n-specs wide tre">
-                    {p.specs.conf.map(([k, v], i) => (
+                    {cartone.map(([k, v], i) => (
                       <div key={i}><small>{k}</small><b>{v}</b></div>
                     ))}
                   </div>
