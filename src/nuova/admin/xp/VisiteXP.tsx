@@ -323,7 +323,7 @@ const RigaCitta: React.FC<{ c: PCitta }> = ({ c }) => {
   return (
     <tr className="x-row">
       <td className="x-th"><Stemma src={L.stemma} /></td>
-      <td><b>{L.nome}</b> <Bandiera paese={c.r.paese || ''} /><br /><span className="x-muted">{sottotitolo(c.r)}</span></td>
+      <td><span className="x-nw"><b>{L.nome}</b> <Bandiera paese={c.r.paese || ''} /></span><br /><span className="x-muted">{sottotitolo(c.r)}</span></td>
       <td className="x-r">{nf(c.v)}</td>
     </tr>
   );
@@ -337,7 +337,7 @@ const RigaVisita: React.FC<{ v: Visita; ora: number; pag: string }> = ({ v, ora,
   return (
     <tr className="x-row">
       <td>{q.live ? <span className="x-st x-r"><i className="x-blink" /><b>{q.s}</b></span> : q.s}</td>
-      <td><Stemma src={L.stemma} sm /> <b>{L.nome || v.regione || v.paese || 'Sconosciuta'}</b> <Bandiera paese={v.paese || ''} />{sottotitolo(v) ? <><br /><span className="x-muted">{sottotitolo(v)}</span></> : null}</td>
+      <td><span className="x-nw"><Stemma src={L.stemma} sm /> <b>{L.nome || v.regione || v.paese || 'Sconosciuta'}</b> <Bandiera paese={v.paese || ''} /></span>{sottotitolo(v) ? <><br /><span className="x-muted">{sottotitolo(v)}</span></> : null}</td>
       <td><code>{v.ip || '—'}</code></td>
       <td className="x-hm"><Ico n={pc ? 'dash' : 'phone'} s={16} /> {v.dispositivo || '—'}<br /><span className="x-muted">{[v.sistema, v.browser].filter(Boolean).join(' · ')}</span></td>
       <td className="x-hm"><Soc k={k} sm /> {SRC_COL[k].n}</td>
