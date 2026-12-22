@@ -161,15 +161,15 @@ export const P26List: React.FC<{ group: P26Group; onOpen: (tab: P26Tab) => void;
 );
 
 /* ================= METEO (Open-Meteo, gratuito, senza chiave) ================= */
-type Mode = 'giorno' | 'notte' | 'nuvole' | 'pioggia' | 'temporale' | 'neve' | 'bufera';
-type Meteo = {
+export type Mode = 'giorno' | 'notte' | 'nuvole' | 'pioggia' | 'temporale' | 'neve' | 'bufera';
+export type Meteo = {
   temp: number; feel: number; hum: number; wind: number; gust: number; code: number; isDay: boolean;
   max: number; min: number; hours: { h: number; t: number; code: number; day: boolean }[]; at: number; rain: number;
 };
 
 const ROMA = { lat: 41.8933, lon: 12.4829 };
 
-function modeOf(code: number, isDay: boolean, gust: number): Mode {
+export function modeOf(code: number, isDay: boolean, gust: number): Mode {
   if (code >= 95) return 'temporale';
   if (gust >= 70) return 'bufera';
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'neve';
@@ -224,7 +224,7 @@ export function useMeteo() {
 }
 
 /* ================= AVVISI (Meteoalarm, INGV) ================= */
-type Lv = 0 | 1 | 2 | 3;
+export type Lv = 0 | 1 | 2 | 3;
 type Avvisi = { meteo: { lv: Lv; testo: string } | null; sisma: { mag: number; luogo: string; km: number; quando: string; lv: Lv } | null; maremoto: Lv; ok: { meteo: boolean; sisma: boolean } };
 
 const kmDa = (lat: number, lon: number) => {
@@ -295,8 +295,8 @@ const RAIN = 'M7 15h10.5a4 4 0 00.6-8 6 6 0 00-11.6 1.2A3.4 3.4 0 007 15zM8 18l-
 const STORM = 'M7 15h10.5a4 4 0 00.6-8 6 6 0 00-11.6 1.2A3.4 3.4 0 007 15zM13 15l-3 4h4l-3 4';
 const SNOW = 'M7 15h10.5a4 4 0 00.6-8 6 6 0 00-11.6 1.2A3.4 3.4 0 007 15zM8 19h.01M12 21h.01M16 19h.01M10 17h.01M14 17h.01';
 const WIND = 'M3 8h11a3 3 0 10-3-3M3 12h16a3 3 0 11-3 3M3 16h8';
-const ICO: Record<Mode, string> = { giorno: SUN, notte: MOON, nuvole: CLOUD, pioggia: RAIN, temporale: STORM, neve: SNOW, bufera: WIND };
-const BG: Record<Mode, (dark: boolean) => string> = {
+export const ICO_METEO: Record<Mode, string> = { giorno: SUN, notte: MOON, nuvole: CLOUD, pioggia: RAIN, temporale: STORM, neve: SNOW, bufera: WIND };
+export const BG_METEO: Record<Mode, (dark: boolean) => string> = {
   giorno: () => 'radial-gradient(120% 90% at 85% 0%, rgba(255,236,170,0.5) 0%, rgba(255,236,170,0) 55%), linear-gradient(160deg, #5cc4f5 0%, #2c96d8 70%, #1f7fc0 100%)',
   notte: () => 'radial-gradient(120% 90% at 85% 0%, rgba(92,196,245,0.35) 0%, rgba(92,196,245,0) 60%), linear-gradient(160deg, #1d4a85 0%, #12305c 55%, #0b1a2e 100%)',
   nuvole: (dark) => 'linear-gradient(160deg, ' + (dark ? '#3a4f6b 0%, #24344b 60%, #182436 100%' : '#8fa9c4 0%, #6b87a6 60%, #4f6b8a 100%') + ')',
@@ -306,7 +306,7 @@ const BG: Record<Mode, (dark: boolean) => string> = {
   bufera: () => 'linear-gradient(160deg, #56677d 0%, #3a4a5f 60%, #253244 100%)',
 };
 
-const rnd = (i: number, k: number) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
+export const rnd = (i: number, k: number) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
 
 /* ---------------- widget meteo ---------------- */
 export const P26Meteo: React.FC<{ m: Meteo | null; err: boolean; maxLv: Lv; alertText: string }> = ({ m, err, maxLv, alertText }) => {
@@ -333,11 +333,11 @@ export const P26Meteo: React.FC<{ m: Meteo | null; err: boolean; maxLv: Lv; aler
     st: { position: 'absolute' as const, left: 0, top: i * 22 - 14, animation: `wx-drift ${mode === 'bufera' ? 6 + i * 2 : 28 + i * 9}s linear ${-i * 9}s infinite` },
   }));
   const rainN = mode === 'pioggia' ? 34 : 56;
-  const hourIco = (h: { code: number; day: boolean }) => ICO[modeOf(h.code, h.day, 0)];
+  const hourIco = (h: { code: number; day: boolean }) => ICO_METEO[modeOf(h.code, h.day, 0)];
   const alertBg = maxLv === 3 ? 'rgba(197,34,31,0.9)' : maxLv === 2 ? 'rgba(194,100,1,0.9)' : 'rgba(176,96,0,0.85)';
 
   return (
-    <div className="p26-wx" style={{ background: BG[mode](dark) }}>
+    <div className="p26-wx" style={{ background: BG_METEO[mode](dark) }}>
       <div className="wx-fx" aria-hidden="true">
         {mode === 'giorno' && (
           <>
@@ -376,7 +376,7 @@ export const P26Meteo: React.FC<{ m: Meteo | null; err: boolean; maxLv: Lv; aler
           <span className="p26-wdate">{d.charAt(0).toUpperCase() + d.slice(1)}</span>
         </div>
         <div className="p26-wnow">
-          <span className="p26-wtemp"><Svg d={ICO[mode]} s={34} w={1.6} stroke="#ffffff" />{m ? `${m.temp}°` : '—'}</span>
+          <span className="p26-wtemp"><Svg d={ICO_METEO[mode]} s={34} w={1.6} stroke="#ffffff" />{m ? `${m.temp}°` : '—'}</span>
           <span className="p26-wcity"><svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" /></svg>Roma</span>
           <span className="p26-wcond">{m ? COND[m.code] || '' : err ? 'Meteo non disponibile' : 'Caricamento…'}</span>
         </div>

@@ -5,6 +5,7 @@ import { eur } from '../../Icona';
 import { useVisiteSettimana } from '../VisiteView';
 import { Ico } from './ShellXP';
 import { WidgetXP } from './WidgetXP';
+import { useMeteo, useAvvisi, p26Avvisi } from '../Pannello2026';
 
 /* Panoramica in stile XP: riquadri con i numeri di oggi, ultimi ordini e cose da fare. Dati veri. */
 
@@ -29,6 +30,9 @@ export const PanoramicaXP: React.FC<{
 }> = ({ go, onNewProduct, chatUnread, newRequests, noPhoto, backupDue, supplierPhotos }) => {
   const { ordersList, systemSettings, productsList } = useAdmin();
   const vis = useVisiteSettimana();
+  const { m, err } = useMeteo();
+  const av = useAvvisi();
+  const avv = p26Avvisi(m, av);
   const d = useMemo(() => {
     const ora = new Date();
     let mese = 0;
@@ -38,8 +42,21 @@ export const PanoramicaXP: React.FC<{
       if (dt && dt.getMonth() === ora.getMonth() && dt.getFullYear() === ora.getFullYear()) mese += o.total || 0;
     });
     const recenti = [...ordersList].sort((a, b) => (parseDate(b.date)?.getTime() || 0) - (parseDate(a.date)?.getTime() || 0)).slice(0, 7);
-    return { mese, recenti, daFare: ordersList.filter((o) => o.status === 'In elaborazione').length, esauriti: productsList.filter((p) => p.stock <= 0).length };
+    const oggi0 = new Date(ora.getFullYear(), ora.getMonth(), ora.getDate()).getTime();
+    const giorni = Array.from({ length: 14 }, () => 0);
+    ordersList.forEach((o) => {
+      if (o.status === 'Annullato') return;
+      const dt = parseDate(o.date); if (!dt) return;
+      const ago = Math.round((oggi0 - new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime()) / 86400000);
+      if (ago >= 0 && ago < 14) giorni[13 - ago] += o.total || 0;
+    });
+    const low = productsList.filter((p) => p.stock > 0 && p.stock < ((p.lowStockThreshold ?? 0) > 0 ? (p.lowStockThreshold as number) : 20)).length;
+    const offerte = productsList.filter((p) => p.isOffer || p.flashOffer?.active).length;
+    return { mese, recenti, giorni, tot14: giorni.reduce((a, b) => a + b, 0), low, offerte, inViaggio: ordersList.filter((o) => o.status === 'Spedito').length,
+      daFare: ordersList.filter((o) => o.status === 'In elaborazione').length, esauriti: productsList.filter((p) => p.stock <= 0).length };
   }, [ordersList, productsList]);
+  const maxG = Math.max(1, ...d.giorni);
+  const LVN = ['Nessuna allerta', 'Allerta gialla', 'Allerta arancione', 'Allerta rossa'];
   const meseNome = new Date().toLocaleDateString('it-IT', { month: 'long' });
   const tiles: [string, string, string, string][] = [
     ['orders', 'orders', String(d.daFare), 'ordini da evadere'],
@@ -48,6 +65,7 @@ export const PanoramicaXP: React.FC<{
     ['chat', 'chat', String(chatUnread), 'messaggi da leggere'],
     ['requests', 'palette', String(newRequests), 'richieste packaging'],
     ['images', 'image', noPhoto.toLocaleString('it-IT'), 'prodotti senza foto'],
+    ['orders', 'truck', String(d.inViaggio), 'spedizioni in viaggio'],
   ];
   const avvisi: [string, string, string, string, string][] = [];
   if (backupDue) avvisi.push(['warn', 'Backup da fare', "L'ultima copia di sicurezza è vecchia o manca.", 'Fai il backup', 'backup']);
@@ -57,7 +75,7 @@ export const PanoramicaXP: React.FC<{
   if (chatUnread > 0) avvisi.push(['chat', `${chatUnread} messaggi da leggere`, 'I clienti aspettano una risposta.', 'Apri la chat', 'chat']);
   return (
     <div className="x-ov">
-      <WidgetXP />
+      <WidgetXP m={m} err={err} maxLv={avv.maxLv} alertText={avv.alertText} />
       <div className="x-tiles">
         {tiles.map(([t, ic, v, l]) => (
           <button key={l} type="button" className="x-tile" onClick={() => go(t)}><Ico n={ic} s={36} /><span><b>{v}</b><small>{l}</small></span></button>
@@ -90,13 +108,51 @@ export const PanoramicaXP: React.FC<{
           <fieldset className="x-box"><legend>Operazioni frequenti</legend>
             <div className="x-acts">
               <button type="button" className="x-btn" onClick={onNewProduct}><Ico n="plus" />Nuovo prodotto</button>
+              <button type="button" className="x-btn" onClick={() => go('flash')}><Ico n="timer" />Offerta a tempo</button>
+              <button type="button" className="x-btn" onClick={() => go('flyer')}><Ico n="book" />Carica volantino</button>
+              <button type="button" className="x-btn" onClick={() => go('removebg')}><Ico n="scissors" />Scontorna foto</button>
+              <button type="button" className="x-btn" onClick={() => go('images')}><Ico n="image" />Foto mancanti</button>
+              <button type="button" className="x-btn" onClick={() => go('backup')}><Ico n="db" />Backup ora</button>
               <button type="button" className="x-btn" onClick={() => go('ddt')}><Ico n="truck" />Nuovo DDT</button>
               <button type="button" className="x-btn" onClick={() => go('fatture')}><Ico n="doc" />Nuova fattura</button>
-              <button type="button" className="x-btn" onClick={() => go('flash')}><Ico n="timer" />Nuova offerta</button>
             </div>
           </fieldset>
         </div>
       </div>
+      <div className="x-grid2">
+        <fieldset className="x-box"><legend>Vendite · ultimi 14 giorni · {eur(d.tot14)}</legend>
+          <div className="x-vbars">
+            {d.giorni.map((v, i) => (
+              <span key={i} title={eur(v)}><i style={{ height: v > 0 ? `${Math.max(6, (v / maxG) * 100)}%` : 3, opacity: v > 0 ? 1 : 0.35 }} /></span>
+            ))}
+          </div>
+          <div className="x-vax"><span>{new Date(Date.now() - 13 * 86400000).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span><span>Oggi</span></div>
+          {d.tot14 === 0 && <p className="x-muted" style={{ margin: '6px 0 0' }}>Nessuna vendita in questi giorni.</p>}
+        </fieldset>
+        <fieldset className="x-box"><legend>Da controllare</legend>
+          {([
+            [d.esauriti, 'Prodotti esauriti', d.esauriti ? 'Da riordinare' : 'Tutto disponibile', 'warn', 'magazzino'],
+            [d.low, 'Poche scorte', d.low ? 'Prodotti sotto soglia' : 'Nessun prodotto sotto soglia', 'grid', 'magazzino'],
+            [noPhoto, 'Prodotti senza foto', 'Trovale in Immagini prodotti', 'image', 'images'],
+            [d.offerte, 'Prodotti in offerta', 'Offerte del mese e a tempo', 'tag', 'flash'],
+          ] as [number, string, string, string, string][]).map(([n, t, s2, ic, tab]) => (
+            <button key={t} type="button" className="x-crow" onClick={() => go(tab)}>
+              <Ico n={ic} s={24} /><span><b>{t}</b><small>{s2}</small></span><em className={n ? 'x-hot' : ''}>{n.toLocaleString('it-IT')}</em>
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      <fieldset className="x-box x-avvc"><legend>Avvisi per le consegne · in tempo reale</legend>
+        {avv.list.map((x) => (
+          <div key={x.t} className={`x-avr x-lv${x.lv}`}>
+            <span className="x-avic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={x.d} /></svg></span>
+            <span className="x-avtx"><b>{x.t}</b><small>{x.s}</small></span>
+            <em className="x-lvb">{LVN[x.lv]}</em>
+          </div>
+        ))}
+        <div className="x-tip"><Ico n="truck" s={20} /><span><b>Consiglio per i corrieri:</b> {avv.tip}</span></div>
+        <p className="x-muted" style={{ margin: '6px 0 0', fontSize: 11 }}>Fonti: Meteoalarm (allerte ufficiali), INGV (terremoti e maremoti) e Open-Meteo.</p>
+      </fieldset>
     </div>
   );
 };
