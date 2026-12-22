@@ -339,7 +339,7 @@ const RigaVisita: React.FC<{ v: Visita; ora: number; pag: string }> = ({ v, ora,
       <td>{q.live ? <span className="x-st x-r"><i className="x-blink" /><b>{q.s}</b></span> : q.s}</td>
       <td><span className="x-nw"><Stemma src={L.stemma} sm /> <b>{L.nome || v.regione || v.paese || 'Sconosciuta'}</b> <Bandiera paese={v.paese || ''} /></span>{sottotitolo(v) ? <><br /><span className="x-muted">{sottotitolo(v)}</span></> : null}</td>
       <td><code>{v.ip || '—'}</code></td>
-      <td className="x-hm"><Ico n={pc ? 'dash' : 'phone'} s={16} /> {v.dispositivo || '—'}<br /><span className="x-muted">{[v.sistema, v.browser].filter(Boolean).join(' · ')}</span></td>
+      <td className="x-hm"><Ico n={pc ? 'dash' : v.dispositivo === 'Tablet' ? 'tablet' : 'phone'} s={16} /> {v.dispositivo || '—'}<br /><span className="x-muted">{[v.sistema, v.browser].filter(Boolean).join(' · ')}</span></td>
       <td className="x-hm"><Soc k={k} sm /> {SRC_COL[k].n}</td>
       <td className="x-hm"><span className="x-muted" title={pag}>{pag}</span></td>
     </tr>
@@ -598,7 +598,7 @@ export const VisiteXP: React.FC<{ toast: (t: string) => void }> = ({ toast }) =>
         <div className="x-devtop">
           <div className="x-devk"><Ico n="phone" s={30} /><b>{pct(tel.length, nelSrc.length)}%</b><small>da telefono</small></div>
           <div className="x-devk"><Ico n="dash" s={30} /><b>{pct(pc.length, nelSrc.length)}%</b><small>da computer</small></div>
-          <div className="x-devk"><Ico n="phone" s={30} /><b>{pct(tab.length, nelSrc.length)}%</b><small>da tablet</small></div>
+          <div className="x-devk"><Ico n="tablet" s={30} /><b>{pct(tab.length, nelSrc.length)}%</b><small>da tablet</small></div>
         </div>
         <div className="x-devcols">
           {blocco('Sistema del telefono', 'phone', classifica(mob, (v) => v.sistema || ''), '#4285F4')}
