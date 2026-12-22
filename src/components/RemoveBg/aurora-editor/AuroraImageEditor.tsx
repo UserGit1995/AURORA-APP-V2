@@ -42,38 +42,65 @@ export interface AuroraImageEditorProps {
   onClose?: () => void;
 }
 
+/* colori delle icone degli strumenti, come le icone di Windows XP (le forme sono quelle di sempre) */
+const PAL = {
+  move: ['#ffffff', '#c9d3e3', '#1a1a1a'], mrect: ['#000', '#000', '#1a1a1a'], mell: ['#000', '#000', '#1a1a1a'],
+  lasso: ['#f7c843', '#c98a12', '#5a3a06'], lassoP: ['#f7c843', '#c98a12', '#5a3a06'], wand: ['#ffe066', '#e0a106', '#5a3a06'],
+  auto: ['#7ee37e', '#1a8a1a', '#0f5a0f'], sbr: ['#ff9b6a', '#c8461a', '#7a2a08'], crop: ['#9fb4d8', '#3a4b66', '#1d2a44'],
+  eyedrop: ['#9fd2ff', '#2a6fd0', '#0b3a8a'], fix: ['#ffc6d9', '#e0558a', '#8a1d4a'], brush: ['#e8b070', '#8a4a10', '#4a2506'],
+  pencil: ['#ffd34d', '#d08a06', '#5a3a06'], clone: ['#c9a27a', '#6b4218', '#3a240c'], histb: ['#b8a0ff', '#5a3ac0', '#2a1a70'],
+  eraser: ['#ff9fb0', '#d0405a', '#7a1a2a'], bgera: ['#ff9fb0', '#d0405a', '#7a1a2a'], magic: ['#ff9fb0', '#d0405a', '#7a1a2a'],
+  grad: ['#ffffff', '#1450b8', '#0b3a8a'], bucket: ['#7fc0ff', '#1a5fc0', '#0b3a8a'], blurT: ['#8ad4ff', '#1a7ad0', '#0b4a8a'],
+  sharpT: ['#c9d3e3', '#5a6477', '#2a3344'], smudge: ['#f2c29a', '#b07040', '#5a3410'], dodge: ['#ffffff', '#a8b4c8', '#3a4458'],
+  burn: ['#f2c29a', '#b07040', '#5a3410'], sponge: ['#ffe066', '#e0a106', '#7a5206'], pen: ['#5a6477', '#1a2233', '#0a0f1a'],
+  text: ['#3a4458', '#0a0f1a', '#0a0f1a'], shape: ['#7fb2f0', '#1450b8', '#0b3a8a'], hand: ['#f2c29a', '#b07040', '#5a3410'], zoom: ['#c9d3e3', '#3a4458', '#1a2233'],
+};
+const IcoXP = ({ id, f, s, tri, size = 20 }) => {
+  const c = PAL[id] || ['#4f8fea', '#0a246a', '#0a246a'], g = 'csg-' + id;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <defs><linearGradient id={g} x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stopColor={c[0]} /><stop offset="1" stopColor={c[1]} /></linearGradient></defs>
+      {f ? <path d={f} fill={`url(#${g})`} stroke={c[2]} strokeWidth=".6" strokeLinejoin="round" /> : null}
+      {s ? <path d={s} fill="none" stroke={c[2]} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {tri ? <path d={tri} fill="#000" /> : null}
+    </svg>
+  );
+};
+
 class EditorInterno extends LogicaEditor {
   render() {
     const v = this.renderVals();
     return (
-<div style={css("width: 100%; height: 100%; min-height: 560px; overflow: hidden; background: #bebebe; color: #000000; display: flex; flex-direction: column; position: relative")} className="cs">
-<div style={css("height: 50px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px; background: linear-gradient(180deg, #e9e9e9, #cdcdcd); border-bottom: 1px solid #9c9c9c")}>
+<div ref={(el) => { this._root = el; }} style={css("width: 100%; height: 100%; min-height: 560px; overflow: hidden; background: #ece9d8; color: #000000; display: flex; flex-direction: column; position: relative")} className="cs cs-xp">
+<div style={css("height: 50px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px; background: linear-gradient(180deg, #fdfdfb, #ece9d8 70%, #dcd8c5); border-bottom: 1px solid #aca899; box-shadow: inset 0 -1px 0 #ffffff")}>
 {v.showClose ? (<>
-<button className="cs-ic" aria-label="Chiudi" onClick={v.chiudi} style={css("width: 36px; height: 36px; display: flex; align-items: center; justify-content: center")}>
-<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.1L8 6.6l4.5-4.5 1.4 1.4L9.4 8l4.5 4.5-1.4 1.4L8 9.4l-4.5 4.5-1.4-1.4L6.6 8 2.1 3.5z" fill="#1e1e1e" /></svg>
+<button className="cs-tbb" aria-label="Chiudi" onClick={v.chiudi} style={css("width: 36px; height: 36px; display: flex; align-items: center; justify-content: center")}>
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.4L12 9.9l6.5-6.5 2.1 2.1L14.1 12l6.5 6.5-2.1 2.1L12 14.1l-6.5 6.5-2.1-2.1L9.9 12 3.4 5.5z" fill="#d8471f" stroke="#7c1a0b" strokeWidth=".7" strokeLinejoin="round" /></svg>
 </button>
+<i className="cs-sep"></i>
 </>) : null}
 <div style={css("flex: 1; min-width: 0; padding-left: 2px")}>
 <p style={css("margin: 0; font-size: 12px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{v.titolo}</p>
 <p style={css("margin: 0; font-size: 11px; color: #333333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{v.sottotitolo}</p>
 </div>
-<button className="cs-ic" aria-label="Annulla" title="Annulla (Ctrl+Z)" onClick={v.undo} style={css(`${v.undoOp ?? ''} width: 36px; height: 36px; display: flex; align-items: center; justify-content: center`)}>
-<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 2.5v3.2c5.2.1 8.6 3 9 8.8-1.6-2.9-4.3-4.3-9-4.3v3.3L1.5 8z" fill="#1e1e1e" /></svg>
+<button className="cs-tbb" aria-label="Annulla" title="Annulla (Ctrl+Z)" onClick={v.undo} style={css(`${v.undoOp ?? ''} height: 36px; display: flex; align-items: center; gap: 5px; padding: 0 7px 0 5px`)}>
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="csgu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8ac4ff" /><stop offset=".5" stopColor="#2f7ff0" /><stop offset="1" stopColor="#0b48b0" /></linearGradient></defs><path d="M9 3.5v4.2c6.9.1 11.4 4 12 11.8-2.1-3.9-5.7-5.7-12-5.7V18L1.5 10.7z" fill="url(#csgu)" stroke="#0b3a8a" strokeLinejoin="round" /></svg><span className="cs-tbl">Annulla</span>
 </button>
-<button className="cs-ic" aria-label="Ripeti" title="Ripeti (Ctrl+Y)" onClick={v.redo} style={css(`${v.redoOp ?? ''} width: 36px; height: 36px; display: flex; align-items: center; justify-content: center`)}>
-<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 2.5v3.2C5.8 5.8 2.4 8.7 2 14.5c1.6-2.9 4.3-4.3 9-4.3v3.3L16.5 8z" fill="#1e1e1e" /></svg>
+<button className="cs-tbb" aria-label="Ripeti" title="Ripeti (Ctrl+Y)" onClick={v.redo} style={css(`${v.redoOp ?? ''} height: 36px; display: flex; align-items: center; gap: 5px; padding: 0 7px 0 5px`)}>
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3.5v4.2C8.1 7.8 3.6 11.7 3 19.5c2.1-3.9 5.7-5.7 12-5.7V18l7.5-7.3z" fill="url(#csgu)" stroke="#0b3a8a" strokeLinejoin="round" /></svg><span className="cs-tbl">Ripeti</span>
 </button>
-<button className="cs-btn" onClick={v.salva} style={css("height: 28px; padding: 0 9px; display: flex; align-items: center; gap: 5px")}><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h11l2 2v11h-13z" fill="#3a3a3a" /><path d="M4 2.5h7v4H4z" fill="#ffffff" /><path d="M9 3.2h1.3v2.6H9z" fill="#3a3a3a" /><path d="M3.5 9h9v4.5h-9z" fill="#e8e8e8" /></svg>{v.salvaLabel}</button>
+<i className="cs-sep"></i>
+<button className="cs-tbb" onClick={v.salva} style={css("height: 36px; padding: 0 8px 0 5px; display: flex; align-items: center; gap: 5px; font-weight: bold")}><svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="1.5" fill="#2a5fc0" stroke="#0b3a8a" /><rect x="4" y="1.5" width="8" height="5" fill="#ffffff" /><rect x="9.5" y="2.3" width="1.5" height="3.2" fill="#2a5fc0" /><rect x="3.5" y="9" width="9" height="5.5" fill="#eef3fb" /></svg>{v.salvaLabel}</button>
 </div>
-<div style={css("height: 24px; flex: none; display: flex; align-items: center; padding: 0 2px; background: linear-gradient(180deg, #f3f3f3, #dedede); border-bottom: 1px solid #9c9c9c; overflow-x: auto; overflow-y: hidden")} role="menubar">
+<div style={css("height: 24px; flex: none; display: flex; align-items: center; padding: 0 2px; background: #ece9d8; border-bottom: 1px solid #ffffff; box-shadow: 0 1px 0 #aca899; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; position: relative; z-index: 1")} role="menubar">
 {(v.menus || []).map((m, $i0) => (<React.Fragment key={$i0}><button className={m.cls} onClick={m.pick} role="menuitem">{m.n}</button></React.Fragment>))}
 </div>
 <div style={css("flex: 1; min-height: 0; display: flex")}>
-<div style={css("width: 68px; flex: none; background: #d6d6d6; border-right: 1px solid #9c9c9c; overflow-y: auto; overflow-x: hidden")}>
-<div style={css("display: grid; grid-template-columns: 30px 30px; gap: 1px 2px; justify-content: center; padding: 4px 0 6px")}>
+<div className="cs-scr" style={css("width: 70px; flex: none; background: #ece9d8; border-right: 1px solid #aca899; box-shadow: inset -1px 0 0 #ffffff; overflow-y: auto; overflow-x: hidden")}>
+<div style={css("display: grid; grid-template-columns: 30px 30px; gap: 2px; justify-content: center; padding: 4px 0 6px; margin: 4px 2px 0; border: 1px solid #aca899; background: linear-gradient(#f9f8f3, #ece9d8)")}>
 {(v.tools || []).map((t, $i0) => (<React.Fragment key={$i0}>
 <button className="cs-tool" aria-label={t.label} onClick={t.pick} style={css(t.style)}>
-<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={t.f} fill="currentColor" /><path d={t.s} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+<IcoXP id={t.id} f={t.f0} s={t.s} tri={t.tri} size={21} />
 <span className="cs-tip">{t.tip}</span>
 </button>
 </React.Fragment>))}
@@ -81,12 +108,12 @@ class EditorInterno extends LogicaEditor {
 <div style={css("position: relative; height: 52px; margin: 2px auto 6px; width: 54px")}>
 <label className="cs-sw" style={css(`left: 22px; top: 18px; ${v.bgSw ?? ''}`)} title="Colore di sfondo"><input id="psBg" type="color" onChange={v.setBg} aria-label="Colore di sfondo" /></label>
 <label className="cs-sw" style={css(`left: 8px; top: 4px; z-index: 2; ${v.fgSw ?? ''}`)} title="Colore di primo piano"><input id="psFg" type="color" onChange={v.setFg} aria-label="Colore di primo piano" /></label>
-<button onClick={v.scambia} title="Scambia colori (X)" aria-label="Scambia colori" style={css("position: absolute; left: 36px; top: 0; width: 16px; height: 16px; border: 0; background: transparent; padding: 0")}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 5V3.5C2 2.7 2.7 2 3.5 2H8V0.5L10.5 3 8 5.5V4H4v1zM10 7v1.5c0 .8-.7 1.5-1.5 1.5H4v1.5L1.5 9 4 6.5V8h4V7z" fill="#1e1e1e" /></svg></button>
+<button onClick={v.scambia} title="Scambia colori (X)" aria-label="Scambia colori" style={css("position: absolute; left: 36px; top: 0; width: 16px; height: 16px; border: 0; background: transparent; padding: 0")}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 5V3.5C2 2.7 2.7 2 3.5 2H8V0.5L10.5 3 8 5.5V4H4v1zM10 7v1.5c0 .8-.7 1.5-1.5 1.5H4v1.5L1.5 9 4 6.5V8h4V7z" fill="#1450b8" /></svg></button>
 <button onClick={v.predef} title="Colori predefiniti (D)" aria-label="Colori predefiniti" style={css("position: absolute; left: 2px; top: 32px; width: 16px; height: 16px; border: 0; background: transparent; padding: 0")}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 4h7v7H4z" fill="#fff" stroke="#000" /><path d="M1 1h6v6H1z" fill="#000" /></svg></button>
 </div>
 </div>
-<div style={css("flex: 1; min-width: 0; position: relative")}>
-<div id="psArea" style={css("position: absolute; inset: 0; overflow: auto; display: flex")}>
+<div style={css("flex: 1; min-width: 0; position: relative; background: #808080; box-shadow: inset 1px 1px 0 #404040, inset 2px 2px 0 #716f64, inset -1px -1px 0 #ffffff")}>
+<div id="psArea" className="cs-scr" style={css("position: absolute; inset: 0; overflow: auto; display: flex")}>
 <div style={css("margin: auto; padding: 18px")}>
 <div className={v.wrapCls} style={css(v.wrapStyle)}>
 <canvas id="psCanvas" style={css(v.canvasStyle)}></canvas>
@@ -96,7 +123,7 @@ class EditorInterno extends LogicaEditor {
 </div>
 {v.vuoto ? (<>
 <div style={css("position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center")}>
-<div>
+<div style={css("background: #ece9d8; padding: 16px 20px 14px; border: 1px solid; border-color: #ffffff #716f64 #716f64 #ffffff; box-shadow: 2px 2px 6px rgba(0,0,0,.3); max-width: 360px")}>
 <p style={css("margin: 0 0 4px; font-size: 12px; font-weight: bold")}>{v.vuotoTit}</p>
 <p style={css("margin: 0 0 10px; color: #333333")}>Apri una foto o sceglila dal catalogo: lo sfondo viene tolto da solo.</p>
 <div className="cs-row" style={css("justify-content: center")}>
@@ -107,25 +134,26 @@ class EditorInterno extends LogicaEditor {
 </div>
 </>) : null}
 {v.scontOn ? (<>
-<div style={css("position: absolute; inset: 0; background: rgba(190,190,190,.55); display: flex; align-items: center; justify-content: center; z-index: 5")}>
-<div style={css("width: 230px; background: #ececec; border: 1px solid #6e6e6e; box-shadow: 3px 3px 6px rgba(0,0,0,.35)")}>
+<div style={css("position: absolute; inset: 0; background: rgba(0,0,0,.15); display: flex; align-items: center; justify-content: center; z-index: 5")}>
+<div style={css("width: 250px; background: #ece9d8; border: 1px solid; border-color: #ffffff #716f64 #716f64 #ffffff; box-shadow: 0 8px 24px rgba(0,0,0,.35)")}>
 <div className="cs-wtit">Rimozione sfondo automatica</div>
 <div style={css("padding: 10px")}>
 <div style={css("font-size: 11px; margin-bottom: 6px")}>{v.scontStage}</div>
-<div style={css("height: 12px; border: 1px solid #7a7a7a; background: #ffffff")}><div style={css(v.scontBar)}></div></div>
+<div className="cs-pbar"><div style={css(v.scontBar)}></div></div>
 <div style={css("font-size: 11px; text-align: right; margin-top: 4px")}>{v.scontPct}</div>
 </div>
 </div>
 </div>
 </>) : null}
 {v.msg ? (<>
-<div style={css("position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 5px 8px; background: #ffffe1; border: 1px solid #767676; font-size: 11px; box-shadow: 2px 2px 3px rgba(0,0,0,.3)")}>{v.msg}</div>
+<div style={css("position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 7px 10px; background: #ffffe1; border: 1px solid #000000; border-radius: 7px; font-size: 11px; box-shadow: 2px 3px 6px rgba(0,0,0,.25)")}>{v.msg}</div>
 </>) : null}
-<div style={css("position: absolute; top: 6px; left: 6px; height: 20px; padding: 0 8px; background: linear-gradient(180deg, #f2f2f2, #d8d8d8); border: 1px solid #8c8c8c; font-size: 11px; display: flex; align-items: center; color: #000000; max-width: calc(100% - 30px); white-space: nowrap; overflow: hidden")}>{v.toolName}</div>
+<div style={css("position: absolute; top: 6px; left: 6px; height: 20px; padding: 0 9px; background: #ffffe1; border: 1px solid #000000; font-size: 11px; display: flex; align-items: center; color: #000000; max-width: calc(100% - 30px); white-space: nowrap; overflow: hidden")}>{v.toolName}</div>
 </div>
 </div>
 <div className="cs-grab" role="button" aria-label={v.optChiuso ? "Mostra opzioni strumento" : "Nascondi opzioni strumento"} onPointerDown={v.grabOpt.down} onPointerUp={v.grabOpt.up}><span></span></div>
-<div style={css("flex: none; height: 132px; box-sizing: border-box; overflow-y: auto; background: linear-gradient(180deg, #e7e7e7, #cdcdcd); padding: 7px 8px; display: flex; flex-direction: column; gap: 6px" + (v.optChiuso ? "; display: none" : ""))}>
+<div className="cs-scr" style={css("flex: none; height: 132px; box-sizing: border-box; overflow-y: auto; background: #ece9d8; padding: 3px 7px 6px" + (v.optChiuso ? "; display: none" : ""))}>
+<fieldset className="cs-gb"><legend>Opzioni: {v.toolName}</legend>
 {v.isMove ? (<>
 <div style={css("display: flex; flex-direction: column; gap: 5px")}>
 <div className="cs-row" style={css("flex-wrap: wrap")}>
@@ -214,17 +242,18 @@ class EditorInterno extends LogicaEditor {
 </div>
 </>) : null}
 <p style={css("margin: 0; font-size: 11px; color: #333333; line-height: 1.35")}>{v.hint}</p>
+</fieldset>
 </div>
 <div className="cs-grab" role="button" aria-label={v.panChiuso ? "Mostra pannelli" : "Nascondi pannelli"} onPointerDown={v.grabPan.down} onPointerUp={v.grabPan.up}><span></span></div>
-<div style={css("height: 236px; flex: none; background: #d6d6d6; display: flex; flex-direction: column" + (v.panChiuso ? "; display: none" : ""))}>
-<div style={css("height: 30px; flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 0 6px; border-bottom: 1px solid #8c8c8c; background: linear-gradient(180deg, #c9c9c9, #b4b4b4)")}>
+<div style={css("height: 236px; flex: none; background: #ece9d8; display: flex; flex-direction: column" + (v.panChiuso ? "; display: none" : ""))}>
+<div style={css("height: 30px; flex: none; display: flex; align-items: flex-end; gap: 0; padding: 0 6px; border-bottom: 1px solid #919b9c; background: #ece9d8; overflow-x: auto; scrollbar-width: none")}>
 <button className={v.tLivelli} onClick={v.tabLivelli} style={css("margin-bottom: -1px")}>Livelli</button>
 <button className={v.tStoria} onClick={v.tabStoria} style={css("margin-bottom: -1px")}>Storia</button>
 <button className={v.tSfondo} onClick={v.tabSfondo} style={css("margin-bottom: -1px")}>Sfondo</button>
 <button className={v.tEffetti} onClick={v.tabEffetti} style={css("margin-bottom: -1px")}>Effetti</button>
 <button className={v.tFile} onClick={v.tabFile} style={css("margin-bottom: -1px")}>File</button>
 </div>
-<div style={css("flex: 1; min-height: 0; display: flex; flex-direction: column")}>
+<div style={css("flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fcfcfe; border: 1px solid #919b9c; border-top: 0; margin: 0 6px 6px")}>
 {v.showLivelli ? (<>
 <div style={css("flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 5px 6px 0")}>
 <div className="cs-row" style={css("margin-bottom: 4px")}>
@@ -242,7 +271,7 @@ class EditorInterno extends LogicaEditor {
 <span style={css("margin-left: auto")}>Riempimento stili:</span>
 <input className="cs-in" type="number" min="0" max="100" style={css("width: 46px")} value={v.ly.fill} onChange={v.ly.setFill} aria-label="Riempimento" /><span>%</span>
 </div>
-<div style={css("flex: 1; min-height: 0; overflow: auto; border: 1px solid #8c8c8c; background: #ffffff")}>
+<div className="cs-scr" style={css("flex: 1; min-height: 0; overflow: auto; border: 1px solid #7f9db9; background: #ffffff")}>
 {(v.layers || []).map((l, $i0) => (<React.Fragment key={$i0}>
 <div className={l.cls} onClick={l.pick} onDoubleClick={l.rename}>
 <button className="cs-eye" onClick={l.togVis} aria-label={l.visLabel}>{l.vis ? (<><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M7 0C3.8 0 1.2 2 0 5c1.2 3 3.8 5 7 5s5.8-2 7-5C12.8 2 10.2 0 7 0zm0 8.2A3.2 3.2 0 1 1 7 1.8a3.2 3.2 0 0 1 0 6.4zM7 3.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z" fill="#1e1e1e" /></svg></>) : null}</button>
@@ -257,20 +286,20 @@ class EditorInterno extends LogicaEditor {
 </div>
 <div style={css("height: 30px; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px")}>
 <button className="cs-ic" onClick={v.ly.stili} title="Stili livello" aria-label="Stili livello" style={css("width: 30px; height: 26px")}><span className="cs-fx">fx</span></button>
-<button className="cs-ic" onClick={v.ly.regola} title="Regolazioni (menu Immagine)" aria-label="Regolazioni" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z" fill="#1e1e1e" /></svg></button>
-<button className="cs-ic" onClick={v.ly.nuovo} title="Crea un nuovo livello" aria-label="Nuovo livello" style={css("width: 28px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3zM10 1v3h3" fill="#fff" stroke="#1e1e1e" /><path d="M5 9h6M8 6v6" stroke="#1e1e1e" strokeWidth="1.4" /></svg></button>
-<button className="cs-ic" onClick={v.ly.nuovoTesto} title="Nuovo livello di testo" aria-label="Nuovo livello di testo" style={css("width: 30px; height: 26px; font-family: Georgia, serif; font-weight: bold; font-size: 14px")}>T</button>
-<button className="cs-ic" onClick={v.ly.nuovaImg} title="Inserisci immagine come livello" aria-label="Inserisci immagine" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M0 0h16v14H0zm1.5 1.5v8.2l3.5-3.5 3 3 2.5-2.5 4 4V1.5zM11 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" fill="#1e1e1e" /></svg></button>
-<button className="cs-ic" onClick={v.ly.duplica} title="Duplica livello" aria-label="Duplica livello" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h9v3H5v6H2zm4 4h9v9H6z" fill="#1e1e1e" /></svg></button>
-<button className="cs-ic" onClick={v.ly.su} title="Porta su" aria-label="Porta su" style={css("width: 26px; height: 26px")}>▲</button>
-<button className="cs-ic" onClick={v.ly.giu} title="Porta gi\u00f9" aria-label="Porta gi\u00f9" style={css("width: 26px; height: 26px")}>▼</button>
-<button className="cs-ic" onClick={v.ly.elimina} title="Elimina livello" aria-label="Elimina livello" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M4.5 0h5l.5 1.5H14V3H0V1.5h4zM1.5 4h11l-1 12h-9zm3 2v8h1.5V6zm3.5 0v8h1.5V6z" fill="#1e1e1e" /></svg></button>
+<button className="cs-ic" onClick={v.ly.regola} title="Regolazioni (menu Immagine)" aria-label="Regolazioni" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#ffffff" stroke="#0a246a" /><path d="M8 1a7 7 0 0 0 0 14z" fill="#1450b8" /></svg></button>
+<button className="cs-ic" onClick={v.ly.nuovo} title="Crea un nuovo livello" aria-label="Nuovo livello" style={css("width: 28px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" fill="#ffffff" stroke="#5a6477" /><path d="M10 1v3h3" fill="#dfe5ef" stroke="#5a6477" /><circle cx="11" cy="11.5" r="3.6" fill="#2fb52f" stroke="#1a6b14" /><path d="M11 9.6v3.8M9.1 11.5h3.8" stroke="#ffffff" strokeWidth="1.4" /></svg></button>
+<button className="cs-ic" onClick={v.ly.nuovoTesto} title="Nuovo livello di testo" aria-label="Nuovo livello di testo" style={css("width: 30px; height: 26px; font-family: Georgia, serif; font-weight: bold; font-size: 15px; color: #0a246a")}>T</button>
+<button className="cs-ic" onClick={v.ly.nuovaImg} title="Inserisci immagine come livello" aria-label="Inserisci immagine" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="17" height="15" viewBox="0 0 16 14" aria-hidden="true"><rect x=".5" y=".5" width="15" height="13" fill="#9fd2ff" stroke="#3a4b66" /><circle cx="11.5" cy="4" r="1.6" fill="#ffd34d" /><path d="M1 12.5l4-4.5 3 3 2.2-2 4.8 3.5z" fill="#3a9a2a" /></svg></button>
+<button className="cs-ic" onClick={v.ly.duplica} title="Duplica livello" aria-label="Duplica livello" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" fill="#c7dcff" stroke="#1450b8" /><rect x="5.5" y="5.5" width="9" height="9" fill="#4f8fea" stroke="#0b3a8a" /></svg></button>
+<button className="cs-ic" onClick={v.ly.su} title="Porta su" aria-label="Porta su" style={css("width: 26px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 8H2z" fill="#1450b8" stroke="#0b3a8a" /></svg></button>
+<button className="cs-ic" onClick={v.ly.giu} title="Porta gi\u00f9" aria-label="Porta gi\u00f9" style={css("width: 26px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14L2 6h12z" fill="#1450b8" stroke="#0b3a8a" /></svg></button>
+<button className="cs-ic" onClick={v.ly.elimina} title="Elimina livello" aria-label="Elimina livello" style={css("width: 30px; height: 26px; display: flex; align-items: center; justify-content: center")}><svg width="15" height="17" viewBox="0 0 14 16" aria-hidden="true"><path d="M4.5.5h5l.5 1.5H13.5v1.4H.5V2h4z" fill="#8a94a6" /><path d="M1.8 4h10.4l-1 11.5H2.8z" fill="#c4cad6" stroke="#5a6477" /><path d="M5 6v7.5M7 6v7.5M9 6v7.5" stroke="#5a6477" /></svg></button>
 </div>
 </div>
 </>) : null}
 {v.showStoria ? (<>
 <div style={css("flex: 1; min-height: 0; padding: 5px 6px 6px; display: flex")}>
-<div style={css("flex: 1; min-height: 0; overflow: auto; border: 1px solid #8c8c8c; background: #ffffff")}>
+<div className="cs-scr" style={css("flex: 1; min-height: 0; overflow: auto; border: 1px solid #7f9db9; background: #ffffff")}>
 {(v.storia || []).map((h, $i0) => (<React.Fragment key={$i0}>
 <div className={h.cls} style={css("height: 26px")} onClick={h.pick}><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v12H2z" fill="none" stroke="currentColor" /><path d="M5 9l2-2 2 2 3-4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg><span>{h.n}</span></div>
 </React.Fragment>))}
@@ -327,7 +356,7 @@ class EditorInterno extends LogicaEditor {
 <div style={css("flex: 1; min-height: 0; padding: 10px; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-content: start")}>
 {(v.fileBtns || []).map((f, $i0) => (<React.Fragment key={$i0}>
 <button className="cs-btn" onClick={f.go} style={css("height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left")}>
-<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d={f.d} fill="#2a2a2a" /></svg>
+<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d={f.d} fill="#1450b8" stroke="#0b3a8a" strokeWidth=".4" /></svg>
 <span>{f.label}</span>
 </button>
 </React.Fragment>))}
@@ -335,6 +364,7 @@ class EditorInterno extends LogicaEditor {
 </>) : null}
 </div>
 </div>
+<div className="cs-stb"><span style={css("min-width: 90px")}>{v.toolName}</span><span>{this.state.iw ? Math.round(this.state.fit * this.state.zoom) + '%' : '—'}</span><span className="cs-stb-m">{this.state.iw ? `${this.doc.w} × ${this.doc.h} px` : '—'}</span><span style={css("flex: 1")}>{this.livelli && this.livelli.length ? `${this.livelli.length} ${this.livelli.length === 1 ? 'livello' : 'livelli'}` : 'Nessuna foto'}</span></div>
 {v.dlgStili ? (<>
 <div className="cs-dlg">
 <div className="cs-win" style={css("height: 52%")}>
@@ -458,7 +488,7 @@ class EditorInterno extends LogicaEditor {
 <div style={css("position: absolute; inset: 0; z-index: 30")} onClick={v.chiudiFly}></div>
 <div className="cs-menu" role="menu" style={css(v.flyStyle)}>
 {(v.flyVoci || []).map((v, $i0) => (<React.Fragment key={$i0}>
-<button className="cs-mi" role="menuitem" onClick={v.go} style={css(`${v.st ?? ''}; padding-left: 6px`)}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={v.f} fill="currentColor" /><path d={v.s} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg><span>{v.n}</span><span className="cs-mk">{v.k}</span></button>
+<button className="cs-mi" role="menuitem" onClick={v.go} style={css(`${v.st ?? ''}; padding-left: 6px`)}><IcoXP id={v.id} f={v.f} s={v.s} size={18} /><span>{v.n}</span><span className="cs-mk">{v.k}</span></button>
 </React.Fragment>))}
 </div>
 </>) : null}

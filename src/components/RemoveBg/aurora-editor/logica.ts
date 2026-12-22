@@ -520,11 +520,14 @@ export class LogicaEditor extends React.Component {
     if (rq && rq.url) { this._nonce = rq.nonce; this.carica(rq.url, rq.name, (this.props.product && this.props.product.code) || ''); } else this.chiudiAvvio();
     this._rs = () => this.adatta();
     window.addEventListener('resize', this._rs);
+    // quando l'editor torna visibile (era nascosto) rifà le misure e ridisegna la foto giusta
+    const area = this.$id('psArea');
+    if (area && typeof ResizeObserver !== 'undefined') { this._ro = new ResizeObserver(() => { if (area.clientWidth && this.livelli.length) { this.adatta(); this.disegna(); } }); this._ro.observe(area); }
     this._kb = (e) => this.tasti(e);
     window.addEventListener('keydown', this._kb);
     this._ant = setInterval(() => { if (this.sel && !this.attivo) { this.fase ^= 1; this.ridisegnaOv(); } }, 420);
   }
-  componentWillUnmount() { window.removeEventListener('resize', this._rs); window.removeEventListener('keydown', this._kb); clearInterval(this._ant); }
+  componentWillUnmount() { if (this._ro) this._ro.disconnect(); window.removeEventListener('resize', this._rs); window.removeEventListener('keydown', this._kb); clearInterval(this._ant); }
   componentDidUpdate() {
     const rq = this.props.request;
     if (rq && rq.url && rq.nonce !== this._nonce) { this._nonce = rq.nonce; this.carica(rq.url, rq.name, (this.props.product && this.props.product.code) || ''); }
@@ -534,13 +537,13 @@ export class LogicaEditor extends React.Component {
     if (['bd', 'color', 'grad', 'blur', 'shadow', 'sticker', 'stroke', 'sel'].some((k) => ps[k] !== s[k])) this.disegna();
     if (['tool', 'sel', 'zoom', 'fit', 'cropRatio'].some((k) => ps[k] !== s[k])) { if (ps.tool !== s.tool) this.cambiaStrumento(ps.tool); this.ridisegnaOv(); }
     const l = this.L;
-    const b = document.getElementById('psBlend'); if (b && l && b.value !== l.fus) b.value = l.fus;
-    const f = document.getElementById('psFont'); if (f && l && l.tipo === 'testo' && f.value !== l.font) f.value = l.font;
-    const t = document.getElementById('psTxt');
+    const b = this.$id('psBlend'); if (b && l && b.value !== l.fus) b.value = l.fus;
+    const f = this.$id('psFont'); if (f && l && l.tipo === 'testo' && f.value !== l.font) f.value = l.font;
+    const t = this.$id('psTxt');
     if (t && document.activeElement !== t) { const v = l && l.tipo === 'testo' ? l.testo : ''; if (t.value !== v) t.value = v; }
-    if (s.ren && ps.ren !== s.ren) { const r = document.getElementById('psRen'); if (r) { r.focus(); r.select(); } }
-    for (const id of ['psFg', 'psBg']) { const e = document.getElementById(id), v = id === 'psFg' ? s.fg : s.bg; if (e && e.value !== v && document.activeElement !== e) e.value = v; }
-    for (const e of document.querySelectorAll('[data-ps-sel]')) { const v = e.getAttribute('data-ps-sel'); if (e.value !== v) e.value = v; }
+    if (s.ren && ps.ren !== s.ren) { const r = this.$id('psRen'); if (r) { r.focus(); r.select(); } }
+    for (const id of ['psFg', 'psBg']) { const e = this.$id(id), v = id === 'psFg' ? s.fg : s.bg; if (e && e.value !== v && document.activeElement !== e) e.value = v; }
+    for (const e of (this._root || document).querySelectorAll('[data-ps-sel]')) { const v = e.getAttribute('data-ps-sel'); if (e.value !== v) e.value = v; }
     if (this.dlgO && this.dlgO.curva) this.legaCurva();
   }
   cambiaStrumento(da) {
@@ -548,7 +551,11 @@ export class LogicaEditor extends React.Component {
     if (da === 'lassoP' && this.poly) this.poly = null;
     this.pulisciOv();
   }
+  /** elemento di QUESTO editor (se ci sono due editor aperti gli id si ripetono) */
+  $id(i) { const r = this._root; return r ? r.querySelector('#' + i) : document.getElementById(i); }
+  visibile() { const r = this._root; return !r || r.getClientRects().length > 0; }
   tasti(e) {
+    if (!this.visibile()) return;
     const tg = e.target && e.target.tagName;
     if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
     const k = e.key.toLowerCase(), C = e.ctrlKey || e.metaKey;
@@ -600,9 +607,9 @@ export class LogicaEditor extends React.Component {
     this.setState({ tool: id, fly: -1, scelti: { ...this.state.scelti, [gi]: id } });
   }
   lega() {
-    const c = document.getElementById('psCanvas');
+    const c = this.$id('psCanvas');
     if (!c || c === this.cv) return;
-    this.cv = c; this.ov = document.getElementById('psOverlay');
+    this.cv = c; this.ov = this.$id('psOverlay');
     c.addEventListener('pointerdown', (e) => this.giu(e));
     c.addEventListener('pointermove', (e) => this.muovi(e));
     c.addEventListener('pointerup', (e) => this.su(e));
@@ -626,7 +633,7 @@ export class LogicaEditor extends React.Component {
   }
   // zoom con due dita (pizzico) e spostamento; tocco fuori dalla foto = deseleziona
   legaArea() {
-    const a = document.getElementById('psArea');
+    const a = this.$id('psArea');
     if (!a || a === this._area) return;
     this._area = a; a.style.touchAction = 'none';
     const dita = new Map();
@@ -665,7 +672,17 @@ export class LogicaEditor extends React.Component {
     });
   }
   carica(url, nome, codice) {
+    // ogni apertura ha il suo numero: una foto (o uno scontorno) di prima che arriva in ritardo viene ignorata
+    const gen = (this._gen = (this._gen || 0) + 1);
+    if (this.livelli && this.livelli.length) {
+      this.livelli = []; this.hist = []; this.hi = -1; this.sel = null;
+      if (this.cv) { const g = this.cv.getContext('2d'); g.clearRect(0, 0, this.cv.width, this.cv.height); }
+      if (this.ov) { const g = this.ov.getContext('2d'); g.clearRect(0, 0, this.ov.width, this.ov.height); }
+    }
+    this.setState({ titolo: nome, codice: codice || '', scont: null, msg: 'Apro la foto…' });
     loadImage(url).then((img) => {
+      if (gen !== this._gen) return;
+      this.setState({ msg: '' });
       let w = img.naturalWidth, h = img.naturalHeight;
       const k = Math.min(1, 1400 / Math.max(w, h));
       w = Math.round(w * k); h = Math.round(h * k);
@@ -680,7 +697,7 @@ export class LogicaEditor extends React.Component {
       if (this.props.onUnsavedChange) this.props.onUnsavedChange(false);
       if (!this.state.boot) { setTimeout(avvia, 30); return; }
       this.chiudiAvvio(avvia);
-    }).catch((e) => { this.avviso((e && e.message) || 'Non riesco ad aprire questa immagine.', 7000); if (this.state.boot) this.chiudiAvvio(); });
+    }).catch((e) => { if (gen !== this._gen) return; this.avviso((e && e.message) || 'Non riesco ad aprire questa immagine.', 7000); if (this.state.boot) this.chiudiAvvio(); });
   }
   // chiude la schermata di avvio quando la barra ha finito
   chiudiAvvio(dopo) {
@@ -713,8 +730,8 @@ export class LogicaEditor extends React.Component {
     for (const c of [this.cv, this.ov]) if (c && (c.width !== this.doc.w || c.height !== this.doc.h)) { c.width = this.doc.w; c.height = this.doc.h; }
   }
   adatta() {
-    const a = document.getElementById('psArea');
-    if (!a || !this.livelli.length) return;
+    const a = this.$id('psArea');
+    if (!a || !this.livelli.length || !a.clientWidth || !a.clientHeight) return;
     const fit = Math.min((a.clientWidth - 38) / this.doc.w, (a.clientHeight - 38) / this.doc.h, 2);
     this.setState({ fit: Math.max(0.03, fit) });
   }
@@ -1061,7 +1078,7 @@ export class LogicaEditor extends React.Component {
     if (t === 'move') return this.giuSposta(p, cattura);
     if (t === 'text') {
       const hit = this.colpito(p);
-      if (hit && hit.tipo === 'testo') { this.setState({ sel: hit.id }); setTimeout(() => { const tx = document.getElementById('psTxt'); if (tx) tx.focus(); }, 60); return; }
+      if (hit && hit.tipo === 'testo') { this.setState({ sel: hit.id }); setTimeout(() => { const tx = this.$id('psTxt'); if (tx) tx.focus(); }, 60); return; }
       return this.nuovoTesto(p);
     }
     if (['shape', 'mrect', 'mell', 'grad'].includes(t)) { cattura(); this.drag = { k: t === 'shape' ? 'shape' : t === 'grad' ? 'grad' : 'marq', p0: p, p1: p }; this.attivo = true; return; }
@@ -1070,7 +1087,7 @@ export class LogicaEditor extends React.Component {
     if (t === 'wand') return this.bacchettaSel(p);
     if (t === 'crop') { cattura(); return this.giuTaglio(p); }
     if (t === 'eyedrop') { cattura(); this.attivo = true; this.drag = { k: 'eye' }; return this.contagocce(p); }
-    if (t === 'hand') { const a = document.getElementById('psArea'); cattura(); this.drag = { k: 'hand', x: e.clientX, y: e.clientY, sl: a.scrollLeft, st: a.scrollTop }; this.attivo = true; return; }
+    if (t === 'hand') { const a = this.$id('psArea'); cattura(); this.drag = { k: 'hand', x: e.clientX, y: e.clientY, sl: a.scrollLeft, st: a.scrollTop }; this.attivo = true; return; }
     if (t === 'zoom') return this.zoomDi(this.mod.alt || this.state.zoomOut ? -1 : 1);
     if (t === 'pen') { cattura(); return this.giuPenna(p); }
     if (t === 'bucket') return this.secchiello(p);
@@ -1091,7 +1108,7 @@ export class LogicaEditor extends React.Component {
     if (this.tr) { this.muoviTratto(p); this._cur = p; return; }
     const d = this.drag;
     if (d) {
-      if (d.k === 'hand') { const a = document.getElementById('psArea'); a.scrollLeft = d.sl - (e.clientX - d.x); a.scrollTop = d.st - (e.clientY - d.y); return; }
+      if (d.k === 'hand') { const a = this.$id('psArea'); a.scrollLeft = d.sl - (e.clientX - d.x); a.scrollTop = d.st - (e.clientY - d.y); return; }
       if (d.k === 'eye') return this.contagocce(p);
       if (d.k === 'lasso') { d.pts.push(p); this.ridisegnaOv(); return; }
       if (d.k === 'penHandle') { if (Math.hypot(p.x - d.pt.x, p.y - d.pt.y) > 3 * p.sc) { d.pt.ox = p.x; d.pt.oy = p.y; d.pt.ix = 2 * d.pt.x - p.x; d.pt.iy = 2 * d.pt.y - p.y; } this.ridisegnaOv(); return; }
@@ -1137,7 +1154,7 @@ export class LogicaEditor extends React.Component {
     if (t === 'crop' && this.cropR) return this.applicaTaglio();
     if (t === 'lassoP' && this.poly) return this.chiudiPoly();
     const h = this.colpito(p);
-    if (h && h.tipo === 'testo') { this.setState({ sel: h.id, tool: 'text' }); setTimeout(() => { const tx = document.getElementById('psTxt'); if (tx) tx.focus(); }, 60); }
+    if (h && h.tipo === 'testo') { this.setState({ sel: h.id, tool: 'text' }); setTimeout(() => { const tx = this.$id('psTxt'); if (tx) tx.focus(); }, 60); }
   }
   ovRipara(p) {
     const o = this.ov, g = o.getContext('2d'), pts = this.ovPts;
@@ -1668,7 +1685,7 @@ export class LogicaEditor extends React.Component {
     if (p) { l.x = p.x + l.lw / 2; l.y = p.y; }
     this.aggiungi(l);
     this.setState({ tool: 'text' });
-    setTimeout(() => { const t = document.getElementById('psTxt'); if (t) { t.value = l.testo; t.focus(); t.select(); } }, 80);
+    setTimeout(() => { const t = this.$id('psTxt'); if (t) { t.value = l.testo; t.focus(); t.select(); } }, 80);
   }
   nuovaImmagine() {
     this.scegliFile((u, n) => {
@@ -1746,15 +1763,17 @@ export class LogicaEditor extends React.Component {
     if (!L || L.tipo !== 'img') { this.avviso('Scegli il livello di una foto per rimuovere lo sfondo.'); return; }
     if (L.lock) { this.avviso('Il livello è bloccato.'); return; }
     if (this.state.scont) return;
+    const gen = this._gen;
     this.setState({ scont: { stage: 'Caricamento immagine...', pct: 6 }, menu: '' });
-    this.rimuoviSfondoAI(L.orig, (p) => this.setState({ scont: { stage: p.stage, pct: p.percent } }))
+    this.rimuoviSfondoAI(L.orig, (p) => { if (gen === this._gen) this.setState({ scont: { stage: p.stage, pct: p.percent } }); })
       .then((r) => {
+        if (gen !== this._gen || !this.livelli.includes(L)) return; // nel frattempo è stata aperta un'altra foto
         const c = nuovaTela(L.orig.width, L.orig.height); c.getContext('2d').drawImage(r.canvas, 0, 0, c.width, c.height);
         L.cut = c; L.lw = c.width; L.lh = c.height; this.tocca(L); this.lim = null;
         this.setState({ scont: null }); this.salvaStoria(nomeStoria || 'Rimuovi sfondo'); this.disegna();
         this.avviso(r.usedFallback ? 'Lo scontorno avanzato non è stato raggiunto: ho usato il metodo semplice, adatto solo a sfondi uniformi.' : 'Sfondo rimosso in automatico.', 6000);
       })
-      .catch((e) => { this.setState({ scont: null }); this.salvaStoria(nomeStoria || 'Rimuovi sfondo'); this.disegna(); this.avviso('Rimozione sfondo non riuscita: ' + (e.message || e)); });
+      .catch((e) => { if (gen !== this._gen || !this.livelli.includes(L)) return; this.setState({ scont: null }); this.salvaStoria(nomeStoria || 'Rimuovi sfondo'); this.disegna(); this.avviso('Rimozione sfondo non riuscita: ' + (e.message || e)); });
   }
 
   // ======================= IMMAGINE =======================
@@ -1929,7 +1948,7 @@ export class LogicaEditor extends React.Component {
   dialogoSemplice(titolo, campi, p, ok) { this.apriDialogo({ titolo, campi, p, ok, semplice: true }); }
   // ---- curve
   legaCurva() {
-    const c = document.getElementById('psCurva'); if (!c) return;
+    const c = this.$id('psCurva'); if (!c) return;
     if (c._legato) { this.disegnaCurva(c); return; }
     c._legato = true;
     const pos = (e) => { const r = c.getBoundingClientRect(); return [clamp(((e.clientX - r.left) / r.width) * 255, 0, 255), clamp(255 - ((e.clientY - r.top) / r.height) * 255, 0, 255), (e.clientY - r.top) / r.height]; };
@@ -2367,13 +2386,13 @@ export class LogicaEditor extends React.Component {
       // strumenti
       tools: GRUPPI.map((g, gi) => {
         const id = g.includes(s.tool) ? s.tool : s.scelti[gi] || g[0], ic = ICONE[id], on = g.includes(s.tool);
-        return { label: ic[0], tip: ic[0] + (ic[1] ? ' (' + ic[1] + ')' : '') + (g.length > 1 ? ' — clicca di nuovo per gli altri strumenti del gruppo' : '') + '. ' + (hints[id] || ''), f: ic[2] + (g.length > 1 ? TRI : ''), s: ic[3],
+        return { label: ic[0], tip: ic[0] + (ic[1] ? ' (' + ic[1] + ')' : '') + (g.length > 1 ? ' — clicca di nuovo per gli altri strumenti del gruppo' : '') + '. ' + (hints[id] || ''), f: ic[2] + (g.length > 1 ? TRI : ''), s: ic[3], id, f0: ic[2], tri: g.length > 1 ? TRI : '', on,
           pick: () => { if (id === 'auto') { this.scontornaAuto(this.L && this.L.tipo === 'img' ? this.L : this.prod(), 'Rimuovi sfondo'); return; } if (on && g.length > 1) this.setState({ fly: s.fly === gi ? -1 : gi, menu: '' }); else this.scegliStrumento(id); },
-          style: 'width: 30px; height: 28px; border-radius: 2px; display: flex; align-items: center; justify-content: center; padding: 0; ' + (on ? 'border: 1px solid #6f6f6f; background: linear-gradient(180deg, #a4a4a4, #bdbdbd); color: #000000; box-shadow: inset 0 1px 3px rgba(0,0,0,.45)' : 'border: 1px solid transparent; background: transparent; color: #1e1e1e') };
+          style: 'width: 30px; height: 28px; border-radius: 2px; display: flex; align-items: center; justify-content: center; padding: 0; ' + (on ? 'border: 1px solid; border-color: #9c9a8c #ffffff #ffffff #9c9a8c; background: radial-gradient(#ffffff, #e3e0d3); color: #000000; box-shadow: inset 1px 1px 2px rgba(0,0,0,.2)' : 'border: 1px solid transparent; background: transparent; color: #1e1e1e') };
       }),
       flyOpen: !!fly, chiudiFly: set({ fly: -1 }),
       flyStyle: 'left: 70px; top: ' + (80 + Math.floor(Math.max(0, s.fly) / 2) * 29) + 'px; width: 220px',
-      flyVoci: fly ? fly.map((id) => ({ n: ICONE[id][0], k: ICONE[id][1], f: ICONE[id][2], s: ICONE[id][3], st: id === s.tool ? 'font-weight: bold' : '', go: () => this.scegliStrumento(id) })) : [],
+      flyVoci: fly ? fly.map((id) => ({ id, n: ICONE[id][0], k: ICONE[id][1], f: ICONE[id][2], s: ICONE[id][3], st: id === s.tool ? 'font-weight: bold' : '', go: () => this.scegliStrumento(id) })) : [],
       fg: s.fg, bg: s.bg, fgSw: 'background: ' + s.fg, bgSw: 'background: ' + s.bg,
       setFg: (e) => this.setState({ fg: e.target.value }), setBg: (e) => this.setState({ bg: e.target.value }),
       scambia: () => this.setState({ fg: s.bg, bg: s.fg }), predef: () => this.setState({ fg: '#000000', bg: '#ffffff' }),
@@ -2454,7 +2473,7 @@ export class LogicaEditor extends React.Component {
       dlgTit: dlg ? dlg.titolo : '',
       dlgCampi: dlg ? this.campiDi(dlg).map((c) => this.vistaCampo(c, dlg.p[c.k], (v) => { if (dlg.p._r && dlg.p.prop) { if (c.k === 'w') dlg.p.h = Math.max(1, Math.round(v / dlg.p._r)); if (c.k === 'h') dlg.p.w = Math.max(1, Math.round(v * dlg.p._r)); } this.setCampo(c.k, v); })) : [],
       dlgAnte: !!(dlg && !dlg.semplice), anteOn: !!(dlg && dlg.ante), togAnte: () => { if (!dlg) return; dlg.ante = !dlg.ante; this.setState({ hv: s.hv + 1 }); if (dlg.cambia) dlg.cambia(dlg.p); },
-      curvaReset: () => { if (!dlg) return; dlg.p.pts[dlg.p.can] = [[0, 0], [255, 255]]; const c = document.getElementById('psCurva'); if (c) this.dopoCurva(c); this.setState({ hv: s.hv + 1 }); },
+      curvaReset: () => { if (!dlg) return; dlg.p.pts[dlg.p.can] = [[0, 0], [255, 255]]; const c = this.$id('psCurva'); if (c) this.dopoCurva(c); this.setState({ hv: s.hv + 1 }); },
       dlgOk: () => this.chiudiDialogo(true), dlgNo: () => this.chiudiDialogo(false),
       // schede
       tabLivelli: set({ tab: 'livelli' }), tabStoria: set({ tab: 'storia' }), tabSfondo: set({ tab: 'sfondo' }), tabEffetti: set({ tab: 'effetti' }), tabFile: set({ tab: 'file' }),
