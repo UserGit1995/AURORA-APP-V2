@@ -103,6 +103,10 @@ export const NuovaProductSheet: React.FC<NuovaProductSheetProps> = ({
     };
   }, [pid, haDati]);
   if (!p) return null;
+  // packageQty: testo (es. "Confezione da 50 pezzi", "Al kg") oppure un numero = pezzi per cartone del fornitore
+  const pq = String(p.packageQty || '').trim();
+  const u = p.unit || 'pz';
+  const prezzoPer = pq && !/^\d+$/.test(pq) ? pq : u === 'pz' ? '1 pezzo' : u === 'kg' ? '1 kg' : `1 ${u}`;
   const descrizione = p.description?.trim() || extra?.d || '';
   const caratt = p.specs?.prod?.length ? p.specs.prod : extra?.p || [];
   const cartone = p.specs?.conf?.length ? p.specs.conf : extra?.c || [];
@@ -190,7 +194,7 @@ export const NuovaProductSheet: React.FC<NuovaProductSheetProps> = ({
 
               <div className="n-specs">
                 {p.specs?.format ? <div><small>Formato</small><b>{p.specs.format}</b></div> : null}
-                <div><small>Confezione</small><b>{p.packageQty || '1'} {p.unit || 'pz'}</b></div>
+                <div><small>Prezzo per</small><b>{prezzoPer}</b></div>
                 <div><small>Disponibilità</small><b>{p.supplierMissing ? 'Non disponibile' : 'In magazzino'}</b></div>
               </div>
 
