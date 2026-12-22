@@ -207,7 +207,8 @@ body.x-rsz-on,body.x-rsz-on *{cursor:col-resize!important;user-select:none!impor
   .xp .x-nav2.x-home{display:flex;padding-bottom:0}
   .xp .x-crumb{flex-basis:100%;margin:2px 0 0 4px}
   .xp .x-phead{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;padding:10px 20px 6px}
-  .xp .x-phead .x-ic{width:36px!important;height:36px!important}
+  .xp .x-phead>.x-ic{width:36px!important;height:36px!important}
+  .xp .x-phead>.x-ic svg{width:36px!important;height:36px!important}
   .xp .x-phead h1{font-size:21px}
   .xp .x-pbody{padding:10px 16px 24px}
   .xp .x-cp{padding-top:8px}

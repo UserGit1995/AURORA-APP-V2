@@ -55,7 +55,7 @@ export function usePacts() {
 }
 
 export const Ico: React.FC<{ n: string; s?: number; className?: string }> = ({ n, s = 16, className }) => (
-  <span className={`x-ic ${className || ''}`} style={{ width: s, height: s }} dangerouslySetInnerHTML={{ __html: xpIco(n) }} />
+  <span className={`x-ic ${className || ''}`} style={{ width: s, height: s, minWidth: s, maxWidth: s, maxHeight: s, overflow: 'hidden' }} dangerouslySetInnerHTML={{ __html: xpIco(n).replace('<svg ', `<svg width="${s}" height="${s}" `) }} />
 );
 
 const leggiTema = () => { try { return localStorage.getItem('aurora-xp-tema') || 'blu'; } catch { return 'blu'; } };

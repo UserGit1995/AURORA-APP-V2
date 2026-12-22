@@ -115,3 +115,9 @@
   .xp .x-lv .x-lt:not(.x-fix) td{white-space:normal;overflow-wrap:anywhere}
   .xp .x-lv .x-lt:not(.x-fix) th{white-space:normal}
 }
+/* icone dei pulsanti sempre dentro il pulsante, su ogni telefono e browser */
+.xp .x-btn>.x-ic,.xp .x-btn>.x-ic svg,.xp .x-btn>img{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;flex:none}
+.xp .x-btn{overflow:hidden}
+.xp .x-tile>.x-ic,.xp .x-tile>.x-ic svg{width:36px!important;height:36px!important}
+.na.na-xp .a-btn svg,.na.na-xp .a-sheet button svg{max-width:20px;max-height:20px}
+.na.na-xp .x-legacy:not(.x-noskin) button svg{max-width:28px;max-height:28px}
