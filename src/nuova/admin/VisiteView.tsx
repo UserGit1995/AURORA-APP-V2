@@ -78,6 +78,37 @@ const Classifica: React.FC<{ titolo: string; righe: [string, number][]; tot: num
   </div>
 );
 
+/* Con cosa si collegano: telefono o computer, e per ognuno sistema e browser */
+const ConCosa: React.FC<{ list: Visita[] }> = ({ list }) => {
+  const tel = list.filter((v) => v.dispositivo === 'Telefono' || v.dispositivo === 'Tablet');
+  const pc = list.filter((v) => v.dispositivo === 'Computer');
+  const pct = (n: number, t: number) => (t ? Math.round((n / t) * 100) : 0);
+  const blocco = (titolo: string, righe: [string, number][], tot: number, col: string) => (
+    <div className="a-card a-list p26-cc">
+      <div className="a-ch"><h2>{titolo}</h2></div>
+      {righe.length === 0 && <div className="a-empty">Nessun dato.</div>}
+      {righe.map(([k, n]) => (
+        <div key={k} className="a-row">
+          <span className="a-tx">
+            <b style={{ display: 'flex', alignItems: 'center' }}><IconeRiga testo={k} />{k}</b>
+            <span className="a-bar"><i style={{ width: `${Math.max(3, pct(n, tot))}%`, background: col }} /></span>
+          </span>
+          <span style={{ font: '600 14px var(--display)', textAlign: 'right' }}>{pct(n, tot)}%<small style={{ display: 'block', fontSize: 11, color: '#777', fontWeight: 400 }}>{n.toLocaleString('it-IT')}</small></span>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div className="p26-concosa" style={{ marginTop: 14 }}>
+      {blocco('Telefono, computer o tablet', classifica(list, (v) => v.dispositivo || ''), list.length, '#2c96d8')}
+      {blocco('Sistema del telefono', classifica(tel, (v) => v.sistema || ''), tel.length, '#4285f4')}
+      {blocco('Browser del telefono', classifica(tel, (v) => v.browser || ''), tel.length, '#25a244')}
+      {blocco('Sistema del computer', classifica(pc, (v) => v.sistema || ''), pc.length, '#7d5bd6')}
+      {blocco('Browser del computer', classifica(pc, (v) => v.browser || ''), pc.length, '#f08a24')}
+    </div>
+  );
+};
+
 export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) => {
   const [rows, setRows] = useState<Visita[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -346,10 +377,7 @@ export const VisiteView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
 
       {rows && (
         <>
-          <div className="a-split" style={{ marginTop: 14 }}>
-            <Classifica titolo="Dispositivi" icone righe={classifica(nel, (v) => v.dispositivo || '')} tot={nel.length} />
-            <Classifica titolo="Sistemi" icone righe={classifica(nel, (v) => [v.sistema, v.browser].filter(Boolean).join(' · '))} tot={nel.length} />
-          </div>
+          <ConCosa list={nel} />
 
           <div className="a-tool" style={{ marginTop: 14 }}>
             <label className="a-fin">

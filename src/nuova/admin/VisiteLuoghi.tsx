@@ -24,12 +24,12 @@ const GIORNO = 24 * 3600 * 1000;
 /* ---------------- sorgenti ---------------- */
 export type SrcK = 'fb' | 'ig' | 'go' | 'tt' | 'wa' | 'di' | 'al';
 export const SORGENTI: { k: SrcK; n: string; c: string; img?: string }[] = [
-  { k: 'fb', n: 'Facebook', c: '#1877f2', img: F + 'social/facebook.png' },
-  { k: 'ig', n: 'Instagram', c: '#e1306c', img: F + 'social/instagram.png' },
-  { k: 'go', n: 'Google', c: '#fbbc05', img: F + 'social/google.png' },
-  { k: 'tt', n: 'TikTok', c: '#111111', img: F + 'social/tiktok.png' },
+  { k: 'go', n: 'Google', c: '#4285f4', img: F + 'social/google.png' },
+  { k: 'di', n: 'Accesso diretto', c: '#7d8ba1' },
+  { k: 'tt', n: 'TikTok', c: '#fe2c55', img: F + 'social/tiktok.png' },
+  { k: 'ig', n: 'Instagram', c: '#c13584', img: F + 'social/instagram.png' },
   { k: 'wa', n: 'WhatsApp', c: '#25d366', img: F + 'social/whatsapp.png' },
-  { k: 'di', n: 'Accesso diretto', c: '#8a8a8a' },
+  { k: 'fb', n: 'Facebook', c: '#1b3f8b', img: F + 'social/facebook.png' },
   { k: 'al', n: 'Altri siti', c: '#b9c4cf' },
 ];
 export function sorgente(u: string | null): SrcK {
@@ -65,7 +65,7 @@ export const P26Sorgenti: React.FC<{ list: VisitaLuogo[]; sel: SrcK | null; onSe
               )}
             </span>
             <span className="p26-srcx">
-              <span><b>{x.n}</b><b>{(cnt[x.k] || 0).toLocaleString('it-IT')}</b></span>
+              <span><b>{x.n}</b><b className="p26-pct">{Math.round(((cnt[x.k] || 0) / tot) * 100)}%<small>{(cnt[x.k] || 0).toLocaleString('it-IT')} visite</small></b></span>
               <span className="p26-srcb"><i style={{ width: `${Math.round(((cnt[x.k] || 0) / tot) * 100)}%`, background: x.c }} /></span>
             </span>
           </button>
@@ -97,17 +97,26 @@ export const P26BarreSorgenti: React.FC<{ all: VisitaLuogo[]; sel: SrcK | null }
     <div className="p26-card p26-vc">
       <div className="p26-ch">Visite al giorno · ultimi 30 giorni{nome ? ` · ${nome}` : ''}</div>
       <div className="p26-sbars">
-        {giorni.map((g) => (
-          <div key={g.t} className="p26-sbar" style={{ height: `${Math.round((g.n / max) * 100)}%` }} title={`${new Date(g.t).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}: ${g.n} visite`}>
-            {presenti.filter((x) => g.m[x.k]).map((x) => (
-              <span key={x.k} style={{ flex: `${g.m[x.k]} 0 0`, background: x.c, opacity: !sel || sel === x.k ? 1 : 0.18 }} />
-            ))}
-          </div>
-        ))}
+        {giorni.map((g) => {
+          // in cima alla colonna la mini icona della provenienza che quel giorno ha portato più visite
+          const top = presenti.filter((x) => g.m[x.k]).sort((a, b) => (g.m[b.k] || 0) - (g.m[a.k] || 0))[0];
+          return (
+            <div key={g.t} className="p26-scol" title={`${new Date(g.t).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}: ${g.n} visite${presenti.filter((x) => g.m[x.k]).map((x) => `\n${x.n}: ${g.m[x.k]}`).join('')}`}>
+              {top && g.n > 0 ? (top.img ? <img className="p26-sico" src={top.img} alt="" /> : (
+                <svg className="p26-sico" viewBox="0 0 24 24" fill="none" stroke="#5b6676" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={top.k === 'di' ? PATH_DIRETTO : PATH_ALTRO} /></svg>
+              )) : null}
+              <div className="p26-sbar" style={{ height: `${Math.round((g.n / max) * 86)}%` }}>
+                {presenti.filter((x) => g.m[x.k]).map((x) => (
+                  <span key={x.k} style={{ flex: `${g.m[x.k]} 0 0`, background: x.c, opacity: !sel || sel === x.k ? 1 : 0.18 }} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
       <div className="p26-sleg">
         {presenti.map((x) => (
-          <span key={x.k}><i style={{ background: x.c, opacity: !sel || sel === x.k ? 1 : 0.3 }} />{x.n}</span>
+          <span key={x.k}>{x.img ? <img className="p26-slico" src={x.img} alt="" /> : null}<i style={{ background: x.c, opacity: !sel || sel === x.k ? 1 : 0.3 }} />{x.n}</span>
         ))}
       </div>
     </div>

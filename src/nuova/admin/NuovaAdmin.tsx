@@ -22,6 +22,9 @@ import './admin-chiaro.css';
 import './pannello-2026.css';
 import { P26Header, P26Rail, P26Title, P26List, P26Home, P26_GROUPS, P26Group, P26Tab, p26GroupOf, p26ItemOf, p26Imposta, MOD_TABS } from './Pannello2026';
 import { RuoliView } from './RuoliView';
+import { ShellXP, XPVista } from './xp/ShellXP';
+import { ProdottiXP } from './xp/ProdottiXP';
+import { PanoramicaXP } from './xp/PanoramicaXP';
 
 /*
  * Pannello di gestione con la grafica del prototipo "Aurora Pannello Admin".
@@ -182,6 +185,11 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
   const all = NAV.flatMap(([g, it]) => it.map((i) => ({ ...i, group: g })));
   const cur = more ? null : all.find((i) => i.id === p.activeTab) || all[0];
 
+  // pannello in stile XP: pagina blu, pagine delle categorie, pagine vere, con la storia per "Indietro"
+  const [xv, setXv] = useState<XPVista>(() => (p.activeTab === 'overview' ? { k: 'home' } : { k: 'tab' }));
+  const storia = useRef<{ v: XPVista; tab: AdmTab }[]>([]);
+  const ricorda = () => { storia.current.push({ v: xv, tab: p.activeTab }); if (storia.current.length > 60) storia.current.shift(); };
+  const vaiVista = (v: XPVista) => { vib(5); ricorda(); setXv(v); };
   const go: Go = (id) => {
     vib(6);
     setSide(false);
@@ -192,8 +200,17 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
       return;
     }
     setMore(false);
+    if (!(xv.k === 'tab' && p.activeTab === id)) ricorda();
+    setXv({ k: 'tab' });
     if (id === 'removebg') p.onRemoveBg(null);
     else p.onGo(id);
+  };
+  const indietro = () => {
+    vib(5);
+    const x = storia.current.pop();
+    if (!x) { setXv(xv.k === 'home' ? xv : { k: 'home' }); return; }
+    setXv(x.v);
+    if (x.v.k === 'tab' && x.tab !== p.activeTab) { if (x.tab === 'removebg') p.onRemoveBg(null); else p.onGo(x.tab); }
   };
 
   // barra in alto (PC): voci dirette e gruppi con menu a tendina
@@ -268,7 +285,10 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
   ) : p.activeTab === 'overview' ? (
     <DashView go={go} onNewProduct={p.onNewProduct} chatUnread={p.chatUnread} newRequests={p.newRequests} noPhoto={noPhoto} />
   ) : p.activeTab === 'products' ? (
-    <ProductsView q={prodQ} setQ={setProdQ} onNew={p.onNewProduct} onFull={p.onEditProductFull} onRemoveBg={(id) => p.onRemoveBg(id)} toast={toast} />
+    <ProdottiXP q={prodQ} setQ={setProdQ} onNew={p.onNewProduct} toast={toast}
+      renderSheet={(x, close, onSaved) => (
+        <ProductSheet p={x} onClose={close} onFull={() => { close(); p.onEditProductFull(x); }} onRemoveBg={() => { close(); p.onRemoveBg(x.id); }} onSaved={onSaved} />
+      )} />
   ) : p.activeTab === 'orders' ? (
     <OrdersView go={go} onFull={p.onEditOrderFull} toast={toast} />
   ) : p.activeTab === 'chat' ? (
@@ -369,39 +389,42 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
     <div className="a-vin p26-view" key={p.activeTab}>{view}</div>
   ) : null;
 
+  // X dell'editor immagini e Esc: tornano indietro
+  const indietroRef = useRef(indietro);
+  indietroRef.current = indietro;
+  useEffect(() => {
+    const esci = () => indietroRef.current();
+    window.addEventListener('aurora-esci-editor', esci);
+    return () => window.removeEventListener('aurora-esci-editor', esci);
+  }, []);
+  const navXP = NAV.map(([g, it]) => [g, it.map((i) => ({ id: i.id, label: i.label, desc: i.desc, badge: i.badge, hot: i.hot }))] as [string, { id: string; label: string; desc: string; badge?: string; hot?: boolean }[]]);
+  const viewXP = p.activeTab === 'overview'
+    ? <PanoramicaXP go={(t) => go(t as AdmTab)} onNewProduct={p.onNewProduct} chatUnread={p.chatUnread} newRequests={p.newRequests} noPhoto={noPhoto} backupDue={p.backupDue} supplierPhotos={p.supplierPhotos} />
+    : custom ? <div className="a-vin p26-view" key={p.activeTab}>{view}</div> : null;
+
   return (
-    <div className="na p26">
-      <img className="p26-bg" src="/nuova/pannello/sfondo.svg" alt="" aria-hidden="true" />
-      <P26Header
-        notif={notif}
-        onSearch={() => { setLista(null); searchAll(); }}
-        onNotif={() => setNotifOpen((v) => !v)}
+    <div className="na p26 na-xp">
+      <ShellXP
+        nav={navXP}
+        tab={p.activeTab}
+        vista={xv}
+        onVista={vaiVista}
+        onTab={(id) => go(id as AdmTab)}
+        onBack={indietro}
+        onNewProduct={p.onNewProduct}
+        onSearch={(q) => { setProdQ(q); go('products'); }}
         onSite={p.onClose}
-      />
-      {notifOpen && (
-        <div className="p26-notif" role="dialog" aria-label="Notifiche">
-          <p className="p26-nt">Notifiche</p>
-          {notifItems.length === 0 ? (
-            <p className="p26-nv">Nessuna novità: è tutto in ordine.</p>
-          ) : notifItems.map((x) => (
-            <button key={x.tab} type="button" onClick={() => { setNotifOpen(false); setLista(null); go(x.tab); }}>
-              <b>{x.n}</b><span>{x.n === 1 ? x.one : x.many}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="p26-body">
-        <P26Rail active={railOn} onPick={pick26} />
-        <main className={`p26-main${full26 ? ' p26-full' : ''}`} ref={viewRef}>
-          <div className={`p26-in${!isHome26 && !listGroup ? ' p26-wide' : ''}`}>
-            <P26Title crumb={crumb26} title={title26} onBack={isHome26 || listGroup ? undefined : back26} />
-            {!isHome26 && !listGroup && p.activeTab === 'products' && searchBox('z-search z-search-d p26-search')}
-            {content26}
-            {/* le altre sezioni restano montate (es. Rimuovi sfondo non perde il lavoro) */}
-            <div className="a-legacy p26-view" style={custom || lista || isHome26 ? { display: 'none' } : undefined}>{p.children}</div>
-          </div>
-        </main>
-      </div>
+        onLogout={() => { logout(); p.onClose(); }}
+        notif={notifItems.map((x) => ({ n: x.n, tab: x.tab, testo: x.n === 1 ? x.one : x.many }))}
+        userName={userName}
+        ruolo={isProprietario ? 'Proprietario' : isModeratore ? 'Moderatore' : 'Amministratore'}
+        full={p.activeTab === 'chat'}
+        scrollRef={viewRef}
+        legacy={p.children}
+        legacyOn={!custom && p.activeTab !== 'overview'}
+      >
+        {viewXP}
+      </ShellXP>
       <div className={`a-toast${toastMsg ? ' a-on' : ''}`}><i><Ic n="check" s={15} /></i><span>{toastMsg}</span></div>
       {p.modals}
     </div>

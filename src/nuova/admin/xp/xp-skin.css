@@ -1,0 +1,114 @@
+/*
+ * Veste XP per tutte le pagine di sempre del pannello: stesse funzioni, aspetto Windows XP.
+ * Selettori con .na.na-xp .xp davanti, così vincono sulle regole della grafica vecchia.
+ */
+
+/* ---- caratteri e colori di base ---- */
+.na.na-xp .xp .p26-view,.na.na-xp .xp .p26-view *:not(svg):not(path):not(.x-ic):not(i){font-family:Tahoma,Verdana,"Segoe UI","DejaVu Sans",sans-serif!important;letter-spacing:0!important}
+.na.na-xp .xp .p26-view{color:#000;font-size:13px}
+.na.na-xp .xp .p26-view :is(h1,h2,h3,h4){font-family:"Trebuchet MS",Tahoma,sans-serif!important;color:var(--t1)}
+
+/* ---- riquadri: come i gruppi di Windows XP ---- */
+.na.na-xp .xp .p26-view :is(.a-card,.p26-card){background:#fff!important;border:1px solid #d0d0bf!important;border-radius:4px!important;box-shadow:none!important;color:#000!important;backdrop-filter:none!important}
+.na.na-xp .xp .p26-view .a-ch{padding:8px 12px!important;border-bottom:1px solid #ecebe0!important;background:linear-gradient(#fff,#f7f7f2)!important}
+.na.na-xp .xp .p26-view .a-ch h2,.na.na-xp .xp .p26-view .p26-ch{font:bold 14px "Trebuchet MS",Tahoma,sans-serif!important;color:var(--acc)!important}
+.na.na-xp .xp .p26-view .a-row{border-color:#f0f0f0!important;color:#000!important;border-radius:0!important}
+.na.na-xp .xp .p26-view .a-row:hover{background:var(--hov)!important}
+.na.na-xp .xp .p26-view .a-tx small,.na.na-xp .xp .p26-view small{color:#666!important}
+.na.na-xp .xp .p26-view .a-empty{color:#666!important}
+.na.na-xp .xp .p26-view .a-warn{background:#ffffe1!important;border:1px solid #c9b25a!important;color:#000!important;border-radius:4px!important}
+.na.na-xp .xp .p26-view .a-note,.na.na-xp .xp .p26-view .a-hint{color:#555!important}
+
+/* ---- riquadri con numeri (KPI) ---- */
+.na.na-xp .xp .p26-view .a-kpi{background:linear-gradient(#fff,#f7f7f2)!important;border:1px solid #d0d0bf!important;border-radius:4px!important;padding:10px 12px!important}
+.na.na-xp .xp .p26-view .a-kpi .a-v{font:bold 20px "Trebuchet MS",Tahoma,sans-serif!important;color:var(--t1)!important;margin-top:6px!important}
+.na.na-xp .xp .p26-view .a-kpi p{color:#555!important;font-size:11.5px!important}
+.na.na-xp .xp .p26-view .a-kpi .n-bi{background:none!important;border:0!important;padding:0!important;width:32px!important;height:32px!important;color:var(--acc)!important}
+.na.na-xp .xp .p26-view :is(.a-kpis,.a-kpis3){gap:10px!important}
+
+/* ---- pulsanti XP ---- */
+.na.na-xp .xp .p26-view .a-btn,.na.na-xp .xp .x-legacy:not(.x-noskin) button:not([role=switch]):not([class*="rounded-full"]):not(.x-rsz):not([class*="w-"][class*="h-"]){height:auto;min-height:26px;padding:3px 12px!important;border:1px solid var(--btnB)!important;border-radius:3px!important;background:linear-gradient(#fff,#ecebe6 86%,#d6d0c5)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)!important;color:#000!important;font:13px Tahoma,Verdana,sans-serif!important;text-shadow:none!important}
+.na.na-xp .xp .p26-view .a-btn:hover,.na.na-xp .xp .x-legacy:not(.x-noskin) button:not([role=switch]):not([class*="rounded-full"]):hover{box-shadow:inset 0 0 0 2px #fac35b!important}
+.na.na-xp .xp .p26-view .a-btn.a-prim{font-weight:bold!important}
+.na.na-xp .xp .p26-view .a-btn:disabled,.na.na-xp .xp .x-legacy:not(.x-noskin) button:disabled{opacity:.55;filter:grayscale(1)}
+.na.na-xp .xp .p26-view .a-btn svg{color:var(--acc)}
+.na.na-xp .xp .p26-view .a-ib,.na.na-xp .xp .p26-view .a-sib{border-radius:3px!important;border:1px solid #c9c7b8!important;background:linear-gradient(#fff,#ecebe6)!important;color:#244a8f!important}
+.na.na-xp .xp .p26-view .a-link{color:var(--link)!important}
+
+/* ---- caselle di testo, menu a tendina ---- */
+.na.na-xp .xp .p26-view :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){border:1px solid #7f9db9!important;border-radius:0!important;background:#fff!important;color:#000!important;box-shadow:none!important;font:13px Tahoma,Verdana,sans-serif!important}
+.na.na-xp .xp .p26-view :is(input,select,textarea):focus{outline:0!important;border-color:var(--sel)!important;box-shadow:0 0 0 1px var(--hov)!important}
+.na.na-xp .xp .p26-view .a-fin{border:1px solid #7f9db9!important;border-radius:0!important;background:#fff!important;height:30px!important;color:#555!important;box-shadow:none!important}
+.na.na-xp .xp .p26-view .a-fin input{border:0!important;box-shadow:none!important;background:none!important;height:auto!important}
+.na.na-xp .xp .p26-view .a-fld label,.na.na-xp .xp .p26-view label{color:#333}
+
+/* ---- schede (Tutti / Da evadere / ...) come le linguette XP, tutte allineate ---- */
+.na.na-xp .xp .p26-view :is(.a-seg2,.a-seg,.a-segfull){display:flex!important;flex-wrap:nowrap!important;gap:2px!important;padding:3px 4px 0!important;background:none!important;border:0!important;border-bottom:1px solid #919b9c!important;border-radius:0!important;overflow-x:auto;scrollbar-width:none;align-items:flex-end}
+.na.na-xp .xp .p26-view :is(.a-seg2,.a-seg,.a-segfull) button{flex:none!important;height:auto!important;padding:4px 12px 3px!important;border:1px solid #919b9c!important;border-bottom:0!important;border-radius:3px 3px 0 0!important;background:linear-gradient(#fff,#ecebe6)!important;color:#000!important;font:12.5px Tahoma,Verdana,sans-serif!important;box-shadow:none!important;transform:none!important;margin-bottom:0}
+.na.na-xp .xp .p26-view :is(.a-seg2,.a-seg,.a-segfull) button.a-on{background:#fffffb!important;border-top:2px solid #f9b119!important;padding:4px 12px 5px!important;margin-bottom:-1px!important;font-weight:bold!important}
+
+/* ---- stati ---- */
+.na.na-xp .xp .p26-view .a-pill{background:none!important;border:0!important;padding:0!important;color:#000!important;font:12px Tahoma,sans-serif!important;height:auto!important}
+.na.na-xp .xp .p26-view .a-pill i{width:9px!important;height:9px!important;border-radius:50%!important;box-shadow:inset 0 -2px 2px rgba(0,0,0,.25)}
+.na.na-xp .xp .p26-view .a-p-new i{background:#3b8ce6!important}
+.na.na-xp .xp .p26-view .a-p-ship i{background:#f2b705!important}
+.na.na-xp .xp .p26-view .a-p-done i{background:#3fbf3f!important}
+.na.na-xp .xp .p26-view .a-p-bad i{background:#e5482c!important}
+.na.na-xp .xp .p26-view .a-oav,.na.na-xp .xp .p26-view .a-av{border-radius:4px!important;background:linear-gradient(#e3f0ff,#b8d3f5)!important;color:#0a246a!important;border:1px solid #7f9db9!important}
+/* interruttori: casella XP */
+.na.na-xp .xp .a-tg{width:16px!important;height:16px!important;min-width:0!important;border-radius:2px!important;border:1px solid #1c5180!important;background:linear-gradient(135deg,#dcdcd7,#fff)!important;position:relative;display:inline-block;cursor:pointer;box-shadow:none!important}
+.na.na-xp .xp .a-tg::before,.na.na-xp .xp .a-tg::after{display:none!important}
+.na.na-xp .xp .a-tg.a-on{background:linear-gradient(135deg,#dcdcd7,#fff)!important}
+.na.na-xp .xp .a-tg.a-on::before{display:block!important;content:""!important;position:absolute!important;left:4px!important;top:1px!important;width:5px!important;height:9px!important;border:solid #21a121!important;border-width:0 2.5px 2.5px 0!important;transform:rotate(45deg)!important;background:none!important;border-radius:0!important;box-shadow:none!important}
+
+/* ---- visite ---- */
+.na.na-xp .xp .p26-view .p26-pkpi img,.na.na-xp .xp .p26-view .p26-pkf{display:none!important}
+.na.na-xp .xp .p26-view .p26-pkpi{background:linear-gradient(#fff,#f7f7f2)!important;border:1px solid #d0d0bf!important;border-radius:4px!important;color:#000!important;min-height:0!important;padding:10px 12px!important}
+.na.na-xp .xp .p26-view .p26-pkpi b{color:var(--t1)!important;font:bold 22px "Trebuchet MS",Tahoma,sans-serif!important;text-shadow:none!important}
+.na.na-xp .xp .p26-view .p26-pkpi span{color:#555!important;text-shadow:none!important}
+.na.na-xp .xp .p26-view .p26-src{border:1px solid #e1e1d6!important;border-radius:4px!important;background:linear-gradient(#fff,#f7f7f2)!important;box-shadow:none!important}
+.na.na-xp .xp .p26-view .p26-src:hover{border-color:var(--hovB)!important;background:var(--hov)!important}
+.na.na-xp .xp .p26-view .p26-sbars{border-color:#d0d0bf!important}
+.na.na-xp .xp .p26-view .p26-guarda-apri{border:1px solid #d0d0bf!important;border-radius:4px!important;background:linear-gradient(#fff,#f7f7f2)!important;box-shadow:none!important}
+
+/* ---- chat clienti ---- */
+.na.na-xp .xp .p26-view .a-chatw{border:1px solid #d0d0bf!important;border-radius:4px!important;box-shadow:none!important}
+
+/* ---- sezioni di sempre (strumenti con le classi di Tailwind) ---- */
+.na.na-xp .xp .x-legacy:not(.x-noskin),.na.na-xp .xp .x-legacy:not(.x-noskin) *:not(svg):not(path){font-family:Tahoma,Verdana,"Segoe UI",sans-serif!important;letter-spacing:0!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="rounded-xl"],.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="rounded-2xl"],.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="rounded-3xl"],.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="rounded-lg"]{border-radius:4px!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="shadow"]{box-shadow:none!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="bg-gradient"]:not(button){background-image:none!important;background-color:#fff!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) :is([class*="bg-white"],[class*="bg-slate-50"],[class*="bg-gray-50"],[class*="bg-blue-50"]):not(button){border-color:#d0d0bf!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) :is(h2,h3){font-family:"Trebuchet MS",Tahoma,sans-serif!important;color:var(--t1)!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){border:1px solid #7f9db9!important;border-radius:0!important;background:#fff!important;color:#000!important;box-shadow:none!important}
+
+/* ---- Panoramica XP ---- */
+.xp .x-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:16px}
+.xp .x-tile{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid #d0d0bf;border-radius:4px;background:linear-gradient(#fff,#f7f7f2);cursor:pointer;text-align:left;color:#000}
+.xp .x-tile:hover{border-color:var(--hovB);background:var(--hov)}
+.xp .x-tile b{display:block;font:bold 20px "Trebuchet MS",Tahoma,sans-serif;color:var(--t1)}
+.xp .x-tile small{color:#555;font-size:11.5px}
+.xp .x-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.xp fieldset.x-box{border:1px solid #d0d0bf;border-radius:4px;padding:10px 12px 12px;margin:0 0 14px;background:#fff;min-width:0}
+.xp fieldset.x-box>legend{color:var(--acc);padding:0 4px;font-weight:bold}
+.xp .x-avv{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px dotted #d6d6c8}
+.xp .x-avv:last-child{border-bottom:0}
+.xp .x-avv b{display:block}
+.xp .x-a{color:var(--link);cursor:pointer;text-decoration:underline}
+.xp .x-acts{display:flex;gap:6px;flex-wrap:wrap}
+.xp .x-st{display:inline-flex;align-items:center;gap:5px}
+.xp .x-st i{width:9px;height:9px;border-radius:50%;display:inline-block;box-shadow:inset 0 -2px 2px rgba(0,0,0,.25)}
+.xp .x-st.x-g i{background:#3fbf3f}.xp .x-st.x-y i{background:#f2b705}.xp .x-st.x-b i{background:#3b8ce6}.xp .x-st.x-x i{background:#aaa}
+@media (max-width:860px){.xp .x-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.xp .x-tile{padding:8px}.xp .x-tile b{font-size:17px}.xp .x-grid2{grid-template-columns:1fr}}
+
+/* pulsanti a pillola delle sezioni di sempre -> pulsanti XP */
+.na.na-xp .xp .x-legacy:not(.x-noskin) button[class*="rounded-full"][class*="px-"]{border-radius:3px!important;border:1px solid var(--btnB)!important;background:linear-gradient(#fff,#ecebe6 86%,#d6d0c5)!important;color:#000!important;box-shadow:none!important;font:12.5px Tahoma,sans-serif!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="rounded-full"][class*="px-"]:not(button){border-radius:3px!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="bg-blue-5"],.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="bg-sky-5"],.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="bg-cyan-5"]{background-image:none!important}
+/* mappa visite: ricerca e periodo in stile XP */
+.na.na-xp .xp .p26-view .p26-msearch{border-radius:0!important;border:1px solid #7f9db9!important;box-shadow:none!important;background:#fff!important}
+.na.na-xp .xp .p26-view .p26-mper button,.na.na-xp .xp .p26-view .p26-vchips button,.na.na-xp .xp .p26-view .p26-more{border-radius:3px!important;border:1px solid var(--btnB)!important;background:linear-gradient(#fff,#ecebe6 86%,#d6d0c5)!important;color:#000!important;box-shadow:none!important;font:12.5px Tahoma,sans-serif!important}
+.na.na-xp .xp .p26-view .p26-mper button.on,.na.na-xp .xp .p26-view .p26-mper button[aria-pressed=true],.na.na-xp .xp .p26-view .p26-mper button.a-on{font-weight:bold!important;box-shadow:inset 0 0 0 2px #fac35b!important}
+.na.na-xp .xp .p26-view .p26-mzoom,.na.na-xp .xp .p26-view .p26-mzoom button{border-radius:3px!important}
+.na.na-xp .xp .p26-view .p26-luogo{border-radius:4px!important;box-shadow:none!important;border:1px solid #e1e1d6!important}
