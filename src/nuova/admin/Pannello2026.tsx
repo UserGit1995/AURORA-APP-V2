@@ -177,7 +177,7 @@ function modeOf(code: number, isDay: boolean, gust: number): Mode {
   if (code >= 2) return 'nuvole';
   return isDay ? 'giorno' : 'notte';
 }
-const COND: Record<number, string> = {
+export const COND: Record<number, string> = {
   0: 'Sereno', 1: 'Poco nuvoloso', 2: 'Parzialmente nuvoloso', 3: 'Coperto', 45: 'Nebbia', 48: 'Nebbia con brina',
   51: 'Pioviggine leggera', 53: 'Pioviggine', 55: 'Pioviggine intensa', 56: 'Pioviggine gelata', 57: 'Pioviggine gelata',
   61: 'Pioggia debole', 63: 'Pioggia moderata', 65: 'Pioggia forte', 66: 'Pioggia gelata', 67: 'Pioggia gelata forte',

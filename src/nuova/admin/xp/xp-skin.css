@@ -112,3 +112,54 @@
 .na.na-xp .xp .p26-view .p26-mper button.on,.na.na-xp .xp .p26-view .p26-mper button[aria-pressed=true],.na.na-xp .xp .p26-view .p26-mper button.a-on{font-weight:bold!important;box-shadow:inset 0 0 0 2px #fac35b!important}
 .na.na-xp .xp .p26-view .p26-mzoom,.na.na-xp .xp .p26-view .p26-mzoom button{border-radius:3px!important}
 .na.na-xp .xp .p26-view .p26-luogo{border-radius:4px!important;box-shadow:none!important;border:1px solid #e1e1d6!important}
+
+/* niente neve della skin di Natale sopra il pannello */
+body:has(.na-xp) #xm-snow{display:none!important}
+
+/* ---- widget data, ora e meteo ---- */
+.xp .x-widget{background:linear-gradient(#fff,#f4f7fd)}
+.xp .x-wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;align-items:center}
+.xp .x-wtime{display:flex;align-items:center;gap:14px}
+.xp .x-clock{width:112px;height:112px;flex:none;filter:drop-shadow(1px 2px 3px rgba(0,0,0,.25))}
+.xp .x-wclock{display:block;font:bold 30px "Trebuchet MS",Tahoma,sans-serif;color:var(--t1);font-variant-numeric:tabular-nums}
+.xp .x-wdate{display:block;color:#444;margin-top:2px}
+.xp .x-wmeteo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-left:1px solid #d6dbe6;padding-left:16px;min-height:96px}
+.xp .x-wico{display:inline-block;width:64px;height:68px;flex:none}
+.xp .x-wico svg{width:100%;height:100%}
+.xp .x-wico.sm{width:26px;height:28px}
+.xp .x-wnow b{display:block;font:bold 30px "Trebuchet MS",Tahoma,sans-serif;color:var(--t1);line-height:1}
+.xp .x-wnow span{display:block;font-weight:bold;margin:2px 0}
+.xp .x-wnow small{display:block;color:#555;font-size:11.5px}
+.xp .x-whours{display:flex;gap:6px;margin-left:auto}
+.xp .x-whours>div{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 6px;border:1px solid #d6dbe6;border-radius:3px;background:linear-gradient(#fff,#eef2f9);min-width:46px}
+.xp .x-whours small{font-size:10.5px;color:#555}
+.xp .x-whours b{font-size:12px}
+@media (max-width:860px){.xp .x-wgrid{grid-template-columns:1fr}.xp .x-wmeteo{border-left:0;border-top:1px solid #d6dbe6;padding:10px 0 0}.xp .x-whours{margin-left:0;width:100%;overflow-x:auto}.xp .x-clock{width:88px;height:88px}.xp .x-wclock{font-size:24px}}
+
+/* ---- elenchi delle pagine: come le liste di Esplora risorse ---- */
+.na.na-xp .xp .p26-view .a-list{border:1px solid #7f9db9!important;border-radius:0!important;overflow:hidden}
+.na.na-xp .xp .p26-view .a-list>.a-ch{background:var(--head)!important;border-bottom:2px solid var(--headB)!important;padding:6px 10px!important}
+.na.na-xp .xp .p26-view .a-list>.a-ch h2{font:bold 13px Tahoma,sans-serif!important;color:#000!important}
+.na.na-xp .xp .p26-view .a-list .a-row{padding:6px 10px!important;border-top:0!important;border-bottom:1px solid #eeeeea!important;min-height:0}
+.na.na-xp .xp .p26-view .a-list .a-row:nth-child(odd){background:var(--zebra)}
+.na.na-xp .xp .p26-view .a-list .a-row:hover{background:var(--hov)!important}
+.na.na-xp .xp .p26-view :is(.a-th,.a-mth,.a-pic,.a-ib,.a-oav,.a-av){border-radius:3px!important}
+.na.na-xp .xp .p26-view .a-oav{width:32px!important;height:32px!important;font-size:11px!important}
+.na.na-xp .xp .p26-view :is(.a-row,.a-card) [style*="border-radius"]:not(i):not(.a-tg){border-radius:3px!important}
+/* scelte grandi (es. stato ordine) come pulsanti XP */
+.na.na-xp .xp .p26-view :is(.a-steps,.a-optrow) button{border-radius:3px!important;border:1px solid var(--btnB)!important;background:linear-gradient(#fff,#ecebe6 86%,#d6d0c5)!important;color:#000!important;box-shadow:none!important}
+.na.na-xp .xp .p26-view :is(.a-steps,.a-optrow) button:is(.a-on,[aria-pressed=true],[aria-checked=true]){background:var(--hov)!important;border-color:var(--sel)!important;box-shadow:inset 0 0 0 1px var(--sel)!important;font-weight:bold}
+/* chat clienti come WhatsApp */
+.na.na-xp .xp .p26-view .a-chatw{background:#efeae2!important}
+
+/* ---- sezioni di sempre: via le sfumature e gli angoli tondi della grafica vecchia ---- */
+.na.na-xp .xp .x-legacy:not(.x-noskin) *:not(button):not(img):not(svg):not(input):not(canvas):not([role=switch]){background-image:none!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) :is(div,section,article,label,li,a):is([class*="rounded"]):not([class*="rounded-full"]){border-radius:4px!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) [class*="border"]:not(button):not(input):not(select):not(textarea){border-color:#d0d0bf!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) :is([class*="bg-slate-50"],[class*="bg-gray-50"],[class*="bg-blue-50"],[class*="bg-sky-50"],[class*="bg-white"]):not(button){background-color:#fff!important}
+.na.na-xp .xp .x-legacy:not(.x-noskin) :is([class*="text-blue-"],[class*="text-sky-"],[class*="text-cyan-"]):not(button){color:var(--acc)!important}
+.na.na-xp .xp .p26-view .a-chatw .a-clist{background:#fff!important}
+.na.na-xp .xp .p26-view .a-chatw .a-thread{background:#efeae2!important}
+.na.na-xp .xp .p26-view .a-msg{background:#fff!important;color:#111b21!important;border-radius:7.5px!important;box-shadow:0 1px .5px rgba(11,20,26,.13)!important;font-family:"Segoe UI",Helvetica,Arial,sans-serif!important}
+.na.na-xp .xp .p26-view .a-msg.a-me{background:#d9fdd3!important;color:#111b21!important}
+.na.na-xp .xp .p26-view .a-msg small{color:#667781!important;opacity:1!important}

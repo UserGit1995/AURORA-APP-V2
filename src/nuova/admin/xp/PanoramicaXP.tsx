@@ -4,6 +4,7 @@ import { Order } from '../../../types';
 import { eur } from '../../Icona';
 import { useVisiteSettimana } from '../VisiteView';
 import { Ico } from './ShellXP';
+import { WidgetXP } from './WidgetXP';
 
 /* Panoramica in stile XP: riquadri con i numeri di oggi, ultimi ordini e cose da fare. Dati veri. */
 
@@ -56,6 +57,7 @@ export const PanoramicaXP: React.FC<{
   if (chatUnread > 0) avvisi.push(['chat', `${chatUnread} messaggi da leggere`, 'I clienti aspettano una risposta.', 'Apri la chat', 'chat']);
   return (
     <div className="x-ov">
+      <WidgetXP />
       <div className="x-tiles">
         {tiles.map(([t, ic, v, l]) => (
           <button key={l} type="button" className="x-tile" onClick={() => go(t)}><Ico n={ic} s={36} /><span><b>{v}</b><small>{l}</small></span></button>
