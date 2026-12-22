@@ -1,3 +1,5 @@
+import { Azioni, Box, Btn, Lista, Schede, Stato, Tiles, nf } from '../xp/kit';
+import { Ico } from '../xp/ShellXP';
 import React, { useMemo, useState } from 'react';
 import { useAdmin } from '../../../context/AdminContext';
 import { Product } from '../../../types';
@@ -66,69 +68,42 @@ export const MagazzinoView: React.FC<{ toast: (t: string) => void }> = ({ toast 
     return l;
   }, [productsList, q, f]);
 
+  const [sel, setSel] = useState<Product | null>(null);
+  const scorta = (p: Product) => ((p.lowStockThreshold ?? 0) > 0 ? (p.lowStockThreshold as number) : 20);
+  const muovi = (tipo: Movimento['tipo']) => { if (sel) setMov({ p: sel, tipo }); else toast("Seleziona prima un articolo dall'elenco"); };
+  void n; void setN;
   return (
     <>
-      <div className="a-kpis">
-        <div className="a-card a-kpi"><Bi n="boxes" s={30} /><p className="a-v"><Count v={productsList.length} /></p><p>Articoli a catalogo</p></div>
-        <div className="a-card a-kpi"><Bi n="receipt" s={30} /><p className="a-v"><Count v={k.valore} fmt={(x) => '€ ' + Math.round(x).toLocaleString('it-IT')} /></p><p>Valore della merce a listino</p></div>
-        <button type="button" className="a-card a-kpi" onClick={() => setF('Sotto scorta')}><Bi n="clock" s={30} /><p className="a-v"><Count v={k.low} /></p><p>Sotto la scorta minima</p></button>
-        <button type="button" className="a-card a-kpi" onClick={() => setF('Esauriti')}><Bi n="seal" s={30} /><p className="a-v"><Count v={k.out} /></p><p>Esauriti</p></button>
-      </div>
-      <div className="a-tool">
-        <label className="a-fin">
-          <Ic n="search" s={18} />
-          <input value={q} onChange={(e) => { setQ(e.target.value); setN(60); }} placeholder="Cerca articolo per nome o codice" />
-        </label>
-        <div className="a-seg2">
-          {(['Tutti', 'Sotto scorta', 'Esauriti'] as const).map((x) => (
-            <button key={x} type="button" className={f === x ? 'a-on' : ''} onClick={() => { setF(x); setN(60); vib(5); }}>{x}</button>
-          ))}
-        </div>
-      </div>
-      {error && <div className="a-card a-warn"><Ic n="shield" s={18} />{error}</div>}
-      <div className="a-dgrid a-dgrid-mag">
-        <div className="a-card a-list">
-          <div className="a-ch"><h2>Giacenze</h2><small className="a-chs">Tocca un articolo per carico o scarico</small></div>
-          {list.slice(0, n).map((p, i) => {
-            const s = stato(p);
-            return (
-              <div key={p.id} className="a-row a-mrow" style={{ animationDelay: `${Math.min(i, 12) * 18}ms` }}>
-                <span className="a-mth">{hasProductImage(p) ? <img src={p.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Ic n="package" s={16} />}</span>
-                <button type="button" className="a-tx" onClick={() => setMov({ p, tipo: 'carico' })}>
-                  <b>{p.name}</b>
-                  <small>{[p.code, p.category].filter(Boolean).join(' · ')}</small>
-                </button>
-                <span className={`a-bol a-bol-${s}`} title={ETI[s]}><i />{(p.stock ?? 0).toLocaleString('it-IT')} {p.unit || 'pz'}</span>
-                <span className="a-mbt">
-                  <button type="button" aria-label="Scarico" title="Scarico" onClick={() => setMov({ p, tipo: 'scarico' })}><Ic n="minus" s={16} /></button>
-                  <button type="button" aria-label="Carico" title="Carico" onClick={() => setMov({ p, tipo: 'carico' })}><Ic n="plus" s={16} /></button>
-                </span>
-              </div>
-            );
-          })}
-          {list.length === 0 && <div className="a-empty">Nessun articolo.</div>}
-          {list.length > n && (
-            <button type="button" className="a-row a-moreb" onClick={() => setN((x) => x + 60)}>
-              <span className="a-tx"><b>Mostra altri articoli</b><small>{n} di {list.length.toLocaleString('it-IT')}</small></span>
-              <Ic n="chev" s={16} />
-            </button>
-          )}
-        </div>
-        <div className="a-card a-list">
-          <div className="a-ch"><h2>Ultimi movimenti</h2></div>
-          {movimenti.slice(0, 40).map((m) => (
-            <div key={m.id} className="a-row">
-              <span className={`a-mvi a-mvi-${m.tipo}`}><Ic n={m.tipo === 'carico' ? 'download' : m.tipo === 'scarico' ? 'upload' : 'sliders'} s={16} /></span>
-              <span className="a-tx">
-                <b>{m.productName}</b>
-                <small>{[dataIt(m.data), m.causale, m.docRef].filter(Boolean).join(' · ')}</small>
-              </span>
-              <span className={`a-amt a-mq-${m.tipo}`}>{m.tipo === 'scarico' ? '−' : m.qty >= 0 ? '+' : '−'}{Math.abs(m.qty).toLocaleString('it-IT')}</span>
-            </div>
-          ))}
-          {movimenti.length === 0 && <div className="a-empty">Ancora nessun movimento. Carichi, scarichi e DDT compaiono qui.</div>}
-        </div>
-      </div>
+      <Azioni>
+        <Btn ic="arrowdn" pri onClick={() => muovi('carico')}>Carico</Btn>
+        <Btn ic="arrowup" onClick={() => muovi('scarico')}>Scarico</Btn>
+      </Azioni>
+      <Tiles items={[
+        { ic: 'grid', v: nf(productsList.length), l: 'articoli a magazzino', onClick: () => setF('Tutti') },
+        { ic: 'euro', v: '€ ' + Math.round(k.valore).toLocaleString('it-IT'), l: 'valore della merce a listino' },
+        { ic: 'warn', v: nf(k.low), l: 'sotto la scorta minima', onClick: () => setF('Sotto scorta') },
+        { ic: 'del', v: nf(k.out), l: 'esauriti', onClick: () => setF('Esauriti') },
+      ]} />
+      {error && <div className="x-note x-warnbox">{error}</div>}
+      <div className="x-lvbar"><input type="search" className="x-in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca articolo per nome o codice" /></div>
+      <Schede items={(['Tutti', 'Sotto scorta', 'Esauriti'] as const).map((x) => ({ k: x, t: x }))} value={f} onPick={(x) => setF(x as typeof f)}>
+        <Lista<Product> rows={list} k={(p) => p.id} per={25} sel={sel?.id} onSel={setSel} onOpen={(p) => setMov({ p, tipo: 'carico' })} vuoto="Nessun articolo." cols={[
+          { t: '', th: true, w: 46, h: (p) => (hasProductImage(p) ? <img src={p.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Ico n="package" s={30} />) },
+          { t: 'Articolo', v: (p) => p.name.toLowerCase(), h: (p) => <>{p.name}{p.code ? <span className="x-muted"> · {p.code}</span> : null}</> },
+          { t: 'Giacenza', r: true, w: 100, v: (p) => p.stock ?? 0, h: (p) => { const s = stato(p); return <b style={{ color: s === 'out' ? '#c0281a' : s === 'low' ? '#b06000' : undefined }}>{(p.stock ?? 0).toLocaleString('it-IT')} {p.unit || 'pz'}</b>; } },
+          { t: 'Scorta min.', r: true, hm: true, w: 90, v: (p) => scorta(p), h: (p) => scorta(p) },
+          { t: '', w: 130, hm: true, v: (p) => (p.stock ?? 0) - scorta(p), h: (p) => { const s = stato(p); return <Stato c={s === 'out' ? 'r' : s === 'low' ? 'y' : 'g'}>{s === 'out' ? 'esaurito' : s === 'low' ? 'da riordinare' : 'ok'}</Stato>; } },
+        ]} />
+      </Schede>
+      <p className="x-note" style={{ marginTop: 8 }}>Seleziona un articolo e premi Carico o Scarico (doppio clic per il carico).</p>
+      <Box t="Ultimi movimenti">
+        <Lista<Movimento> rows={movimenti.slice(0, 200)} k={(m) => m.id} per={20} vuoto="Ancora nessun movimento. Carichi, scarichi e DDT compaiono qui." cols={[
+          { t: 'Data', w: 100, h: (m) => dataIt(m.data) },
+          { t: 'Articolo', h: (m) => m.productName },
+          { t: 'Causale', hm: true, h: (m) => <span className="x-muted">{[m.causale, m.docRef].filter(Boolean).join(' · ')}</span> },
+          { t: 'Quantità', r: true, w: 90, h: (m) => <b style={{ color: m.tipo === 'scarico' ? '#c0281a' : '#1a7a14' }}>{m.tipo === 'scarico' ? '−' : m.qty >= 0 ? '+' : '−'}{Math.abs(m.qty).toLocaleString('it-IT')}</b> },
+        ]} />
+      </Box>
       {mov && (
         <MovimentoSheet
           p={mov.p}

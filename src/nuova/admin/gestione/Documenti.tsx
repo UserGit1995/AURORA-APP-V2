@@ -1,3 +1,5 @@
+import { Azioni, Box, Btn, Lista, Stato, Tiles, nf } from '../xp/kit';
+import { Ico } from '../xp/ShellXP';
 import React, { useMemo, useState } from 'react';
 import { useAdmin } from '../../../context/AdminContext';
 import { Order, Product } from '../../../types';
@@ -212,37 +214,37 @@ export const DdtView: React.FC<{ toast: (t: string) => void; onFattura: (d: Ddt)
     ...extra,
   });
 
+  const { azienda } = useDatiAzienda();
+  const pdfRiga = async (d: Ddt) => {
+    try {
+      const { pdfDdt, nomePdf } = await pdfLib();
+      const doc = await pdfDdt(d, azienda);
+      scarica(doc.output('blob'), nomePdf('DDT', d.numero, d.anno, nomeCliente(d.cliente)));
+    } catch (e) { toast((e as Error).message); }
+  };
   return (
     <>
-      <div className="a-kpis a-kpis3">
-        <div className="a-card a-kpi"><Bi n="truck" s={30} /><p className="a-v"><Count v={quest.length} /></p><p>DDT nel {anno()}</p></div>
-        <div className="a-card a-kpi"><Bi n="invoice" s={30} /><p className="a-v"><Count v={quest.filter((d) => !d.fatturaId).length} /></p><p>Da fatturare</p></div>
-        <div className="a-card a-kpi"><Bi n="boxes" s={30} /><p className="a-v"><Count v={quest.reduce((s, d) => s + d.righe.length, 0)} /></p><p>Righe di merce spedite</p></div>
-      </div>
-      <div className="a-tool">
-        <label className="a-fin">
-          <Ic n="search" s={18} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per numero o cliente" />
-        </label>
-        <button type="button" className="a-btn a-gh a-sm" onClick={() => setDaOrdine(true)}><Ic n="orders" s={15} /> Da un ordine</button>
-        <button type="button" className="a-btn a-prim a-sm" onClick={() => setEdit(nuovo())}><Ic n="plus" s={15} /> Nuovo DDT</button>
-      </div>
-      {error && <div className="a-card a-warn"><Ic n="shield" s={18} />{error}</div>}
-      <div className="a-card a-list">
-        <div className="a-ch"><h2>Documenti di trasporto</h2></div>
-        {!ready && <div className="a-empty">Caricamento…</div>}
-        {ready && list.length === 0 && <div className="a-empty">Ancora nessun DDT.</div>}
-        {list.map((d, i) => (
-          <button key={d.id} type="button" className="a-row a-crow" style={{ animationDelay: `${Math.min(i, 12) * 22}ms` }} onClick={() => setEdit(d)}>
-            <span className="a-docn"><small>DDT</small>{d.numero}</span>
-            <span className="a-tx">
-              <b>{nomeCliente(d.cliente) || 'Senza cliente'}</b>
-              <small>{[dataIt(d.data), `${d.righe.length} ${d.righe.length === 1 ? 'riga' : 'righe'}`, d.causale].join(' · ')}</small>
-            </span>
-            <span className="a-rt">{d.fatturaId ? statoPill('Fatturato', 'a-p-done') : statoPill('Da fatturare', 'a-p-new')}</span>
-          </button>
-        ))}
-      </div>
+      <Azioni>
+        <Btn ic="plus" pri onClick={() => setEdit(nuovo())}>Nuovo DDT</Btn>
+        <Btn ic="orders" onClick={() => setDaOrdine(true)}>Da un ordine</Btn>
+      </Azioni>
+      <Tiles items={[
+        { ic: 'truck', v: nf(quest.length), l: `DDT nel ${anno()}` },
+        { ic: 'doc', v: nf(quest.filter((d) => !d.fatturaId).length), l: 'da fatturare' },
+        { ic: 'package', v: nf(quest.reduce((x, d) => x + d.righe.length, 0)), l: 'righe di merce spedite' },
+      ]} />
+      {error && <div className="x-note x-warnbox">{error}</div>}
+      <div className="x-lvbar"><input type="search" className="x-in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per numero o cliente" /></div>
+      <Lista<Ddt> rows={list} k={(d) => d.id} per={30} onSel={(d) => setEdit(d)} onOpen={(d) => setEdit(d)} vuoto={!ready ? 'Caricamento…' : 'Ancora nessun DDT.'} cols={[
+        { t: '', th: true, w: 46, h: () => <Ico n="pdf" s={30} /> },
+        { t: 'Numero', w: 110, v: (d) => d.anno * 100000 + d.numero, h: (d) => <b>DDT {String(d.numero).padStart(4, '0')}</b> },
+        { t: 'Data', w: 100, v: (d) => d.data, h: (d) => dataIt(d.data) },
+        { t: 'Destinatario', v: (d) => nomeCliente(d.cliente).toLowerCase(), h: (d) => nomeCliente(d.cliente) || <span className="x-muted">Senza cliente</span> },
+        { t: 'Colli', r: true, hm: true, w: 60, h: (d) => d.colli || d.righe.length },
+        { t: 'Stato', hm: true, w: 120, h: (d) => (d.fatturaId ? <Stato c="g">Fatturato</Stato> : <Stato c="b">Da fatturare</Stato>) },
+        { t: '', w: 96, h: (d) => <Btn ic="print" onClick={() => { pdfRiga(d); }}>PDF</Btn> },
+      ]} />
+      <p className="x-note" style={{ marginTop: 8 }}>Tocca un DDT per aprirlo e modificarlo.</p>
       {daOrdine && (
         <OrdinePicker
           onClose={() => setDaOrdine(false)}
@@ -460,49 +462,46 @@ export const FattureView: React.FC<{ toast: (t: string) => void; daDdt: Ddt | nu
   const mese = new Date().getMonth();
   const fattMese = quest.filter((f) => parseInt(f.data.slice(5, 7), 10) - 1 === mese).reduce((s, f) => s + totaliFattura(f.righe).totale * (f.tipoDoc === 'TD04' ? -1 : 1), 0);
 
+  const pdfRiga = async (f: Fattura) => {
+    try {
+      const { pdfFattura, nomePdf } = await pdfLib();
+      const doc = await pdfFattura(f, azienda);
+      scarica(doc.output('blob'), nomePdf(f.tipoDoc === 'TD04' ? 'Nota di credito' : 'Fattura', f.numero, f.anno, nomeCliente(f.cliente)));
+    } catch (e) { toast((e as Error).message); }
+  };
+  const xmlRiga = (f: Fattura) => {
+    if (f.stato !== 'emessa') { setEdit(f); toast('Prima emetti la fattura'); return; }
+    scarica(new Blob([creaXml(f, azienda)], { type: 'application/xml' }), nomeFileXml(f, azienda));
+    toast('File XML scaricato: caricalo sul portale');
+  };
   return (
     <>
-      <div className="a-kpis a-kpis3">
-        <div className="a-card a-kpi"><Bi n="invoice" s={30} /><p className="a-v"><Count v={fatturato} fmt={(x) => eur(x)} /></p><p>Fatturato {anno()}, IVA inclusa</p></div>
-        <div className="a-card a-kpi"><Bi n="receipt" s={30} /><p className="a-v"><Count v={fattMese} fmt={(x) => eur(x)} /></p><p>Fatturato del mese</p></div>
-        <div className="a-card a-kpi"><Bi n="seal" s={30} /><p className="a-v"><Count v={rows.filter((f) => f.stato === 'bozza').length} /></p><p>Bozze da emettere</p></div>
-      </div>
-      <div className="a-tool">
-        <label className="a-fin">
-          <Ic n="search" s={18} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per numero o cliente" />
-        </label>
-        <button type="button" className="a-btn a-gh a-sm" onClick={() => setSceltaDdt(true)}><Ic n="truck" s={15} /> Da DDT</button>
-        <button type="button" className="a-btn a-gh a-sm" onClick={() => setDaOrdine(true)}><Ic n="orders" s={15} /> Da un ordine</button>
-        <button type="button" className="a-btn a-prim a-sm" onClick={() => setEdit(nuova())}><Ic n="plus" s={15} /> Nuova fattura</button>
-      </div>
-      <div className="a-card a-howto">
-        <Ic n="shield" s={20} />
-        <span>
-          <b>Come si invia allo SDI, gratis</b>
-          <small>Emetti la fattura, scarica il file XML e caricalo su "Fatture e Corrispettivi" dell'Agenzia delle Entrate (Fatturazione elettronica → Trasmissione → Upload del file). Il PDF col tuo logo lo mandi al cliente.</small>
-        </span>
-        <a className="a-btn a-gh a-sm" href="https://ivaservizi.agenziaentrate.gov.it/portale/" target="_blank" rel="noreferrer">Apri il portale</a>
-      </div>
-      {error && <div className="a-card a-warn"><Ic n="shield" s={18} />{error}</div>}
-      <div className="a-card a-list">
-        <div className="a-ch"><h2>Fatture</h2></div>
-        {!ready && <div className="a-empty">Caricamento…</div>}
-        {ready && list.length === 0 && <div className="a-empty">Ancora nessuna fattura.</div>}
-        {list.map((f, i) => (
-          <button key={f.id} type="button" className="a-row a-crow" style={{ animationDelay: `${Math.min(i, 12) * 22}ms` }} onClick={() => setEdit(f)}>
-            <span className={`a-docn${f.tipoDoc === 'TD04' ? ' a-docn-nc' : ''}`}><small>{f.tipoDoc === 'TD04' ? 'NC' : 'FT'}</small>{f.numero}</span>
-            <span className="a-tx">
-              <b>{nomeCliente(f.cliente) || 'Senza cliente'}</b>
-              <small>{[dataIt(f.data), TIPI_DOC[f.tipoDoc]].join(' · ')}</small>
-            </span>
-            <span className="a-rt">
-              <span className="a-amt">{eur(totaliFattura(f.righe).totale)}</span>
-              {f.stato === 'emessa' ? statoPill('Emessa', 'a-p-done') : statoPill('Bozza', 'a-p-new')}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Azioni>
+        <Btn ic="plus" pri onClick={() => setEdit(nuova())}>Nuova fattura</Btn>
+        <Btn onClick={() => setEdit(nuova({ tipoDoc: 'TD04' }))}>Nota di credito</Btn>
+        <Btn ic="truck" onClick={() => setSceltaDdt(true)}>Da DDT</Btn>
+        <Btn ic="orders" onClick={() => setDaOrdine(true)}>Da un ordine</Btn>
+      </Azioni>
+      <Tiles items={[
+        { ic: 'euro', v: eur(fatturato), l: `fatturato ${anno()}, IVA inclusa` },
+        { ic: 'doc', v: eur(fattMese), l: 'fatturato del mese' },
+        { ic: 'edit', v: nf(rows.filter((f) => f.stato === 'bozza').length), l: 'bozze da emettere' },
+      ]} />
+      {error && <div className="x-note x-warnbox">{error}</div>}
+      <div className="x-lvbar"><input type="search" className="x-in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per numero o cliente" /></div>
+      <Lista<Fattura> rows={list} k={(f) => f.id} per={30} onSel={(f) => setEdit(f)} onOpen={(f) => setEdit(f)} vuoto={!ready ? 'Caricamento…' : 'Ancora nessuna fattura.'} cols={[
+        { t: '', th: true, w: 46, h: () => <Ico n="doc" s={30} /> },
+        { t: 'Numero', w: 100, v: (f) => f.anno * 100000 + f.numero, h: (f) => <b>{f.tipoDoc === 'TD04' ? 'NC' : 'FT'} {String(f.numero).padStart(4, '0')}</b> },
+        { t: 'Data', w: 100, v: (f) => f.data, h: (f) => dataIt(f.data) },
+        { t: 'Cliente', v: (f) => nomeCliente(f.cliente).toLowerCase(), h: (f) => nomeCliente(f.cliente) || <span className="x-muted">Senza cliente</span> },
+        { t: 'Importo', r: true, w: 110, v: (f) => totaliFattura(f.righe).totale, h: (f) => eur(totaliFattura(f.righe).totale) },
+        { t: 'SDI', hm: true, w: 120, h: (f) => (f.stato === 'emessa' ? <Stato c="g">Emessa</Stato> : <Stato c="y">Bozza</Stato>) },
+        { t: '', hm: true, w: 150, h: (f) => <span className="x-acts" style={{ flexWrap: 'nowrap' }} onClick={(e) => e.stopPropagation()}><Btn ic="pdf" onClick={() => { pdfRiga(f); }}>PDF</Btn><Btn onClick={() => xmlRiga(f)}>XML</Btn></span> },
+      ]} />
+      <Box t="Come si invia allo SDI, gratis" style={{ marginTop: 14 }}>
+        <p style={{ margin: '0 0 8px' }}>Emetti la fattura, scarica il file XML e caricalo su "Fatture e Corrispettivi" dell'Agenzia delle Entrate (Fatturazione elettronica → Trasmissione → Upload del file). Il PDF col tuo logo lo mandi al cliente.</p>
+        <a className="x-btn" href="https://ivaservizi.agenziaentrate.gov.it/portale/" target="_blank" rel="noreferrer">Apri il portale</a>
+      </Box>
       {daOrdine && (
         <OrdinePicker
           onClose={() => setDaOrdine(false)}
@@ -719,73 +718,52 @@ export const AziendaView: React.FC<{ toast: (t: string) => void }> = ({ toast })
   React.useEffect(() => {
     if (ready && !a) setA(azienda);
   }, [ready, azienda, a]);
-  if (!a) return <div className="a-empty">Caricamento…</div>;
+  if (!a) return <p className="x-note">Caricamento…</p>;
   const set = (k: keyof DatiAzienda) => (v: string) => setA((x) => (x ? { ...x, [k]: v } : x));
+  const salvaTutto = async () => {
+    setBusy(true);
+    try { setA(await save('config', a)); vib(10); toast('Dati azienda salvati'); }
+    catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  };
+  const In = ({ k, ph, up, w }: { k: keyof DatiAzienda; ph?: string; up?: boolean; w?: number }) => (
+    <input type="text" value={String(a[k] ?? '')} placeholder={ph} style={w ? { maxWidth: w } : undefined} onChange={(e) => set(k)(up ? e.target.value.toUpperCase() : e.target.value)} />
+  );
   return (
-    <div className="a-card a-form">
-      <p className="a-p">Questi dati vanno in testa a DDT e fatture e dentro il file XML per lo SDI. Controllali bene una volta: poi restano salvati.</p>
-      <Group title="Azienda">
-        <F label="Ragione sociale" value={a.denominazione} onChange={set('denominazione')} />
-        <div className="a-three a-eq">
-          <F label="Partita IVA" value={a.piva} onChange={set('piva')} inputMode="numeric" />
-          <F label="Codice fiscale" value={a.cf} onChange={set('cf')} upper />
-          <Sel label="Regime fiscale" value={a.regimeFiscale} onChange={set('regimeFiscale')} options={[['RF01', 'RF01 - Ordinario'], ['RF02', 'RF02 - Contribuenti minimi'], ['RF19', 'RF19 - Forfettario']]} />
+    <>
+      <Azioni><Btn ic="save" pri disabled={busy} onClick={salvaTutto}>{busy ? 'Salvo…' : 'Salva'}</Btn></Azioni>
+      <p className="x-note">Questi dati vanno in testa a DDT e fatture e dentro il file XML per lo SDI. Controllali bene una volta: poi restano salvati.</p>
+      <Box t="Intestazione dei documenti">
+        <div className="x-form">
+          <label>Ragione sociale</label>{In({ k: 'denominazione' })}
+          <label>Indirizzo</label><span className="x-acts" style={{ flexWrap: 'nowrap' }}>{In({ k: 'indirizzo', ph: 'Via / Piazza' })}{In({ k: 'civico', ph: 'n.', w: 90 })}</span>
+          <label>CAP e città</label><span className="x-acts" style={{ flexWrap: 'nowrap' }}>{In({ k: 'cap', ph: 'CAP', w: 90 })}{In({ k: 'comune', ph: 'Comune' })}<input type="text" value={a.provincia} placeholder="Prov." style={{ maxWidth: 60 }} onChange={(e) => set('provincia')(e.target.value.toUpperCase().slice(0, 2))} /></span>
+          <label>Partita IVA</label>{In({ k: 'piva' })}
+          <label>Codice fiscale</label>{In({ k: 'cf', up: true })}
+          <label>Regime fiscale</label>
+          <select value={a.regimeFiscale} onChange={(e) => set('regimeFiscale')(e.target.value)}><option value="RF01">RF01 - Ordinario</option><option value="RF02">RF02 - Contribuenti minimi</option><option value="RF19">RF19 - Forfettario</option></select>
+          <label>Telefono</label>{In({ k: 'telefono' })}
+          <label>Email ordini</label>{In({ k: 'email' })}
+          <label>PEC</label>{In({ k: 'pec', ph: 'da inserire' })}
+          <label>IBAN</label>{In({ k: 'iban', ph: 'da inserire', up: true })}
+          <label>Banca</label>{In({ k: 'banca' })}
         </div>
-      </Group>
-      <Group title="Sede">
-        <div className="a-two a-two-wide">
-          <F label="Via / Piazza" value={a.indirizzo} onChange={set('indirizzo')} />
-          <F label="Civico" value={a.civico} onChange={set('civico')} />
+      </Box>
+      <Box t="Fatture">
+        <div className="x-form">
+          <label>IVA proposta sulle nuove righe</label>
+          <select value={String(a.ivaPredefinita)} onChange={(e) => setA((x) => (x ? { ...x, ivaPredefinita: parseFloat(e.target.value) } : x))}><option value="22">22%</option><option value="10">10%</option><option value="5">5%</option><option value="4">4%</option></select>
+          <label>Testo a piè di pagina</label>{In({ k: 'piede', ph: 'es. Grazie per averci scelto' })}
+          <label>Ufficio REA (provincia)</label><input type="text" value={a.reaUfficio} placeholder="RM" onChange={(e) => set('reaUfficio')(e.target.value.toUpperCase().slice(0, 2))} />
+          <label>Numero REA</label>{In({ k: 'reaNumero' })}
+          <label>Capitale sociale €</label>{In({ k: 'capitale' })}
         </div>
-        <div className="a-three">
-          <F label="CAP" value={a.cap} onChange={set('cap')} inputMode="numeric" />
-          <F label="Comune" value={a.comune} onChange={set('comune')} />
-          <F label="Prov." value={a.provincia} onChange={(v) => set('provincia')(v.toUpperCase().slice(0, 2))} />
+      </Box>
+      <Box t="Logo nei documenti">
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+          <img src="/nuova/logo-blu.svg" alt="Logo Aurora" style={{ width: 220, border: '1px solid #ddd', padding: 12, background: '#fff' }} />
+          <span className="x-muted">Questo logo viene stampato in rilievo su DDT e fatture.</span>
         </div>
-      </Group>
-      <Group title="Contatti">
-        <div className="a-three a-eq">
-          <F label="Telefono" value={a.telefono} onChange={set('telefono')} type="tel" />
-          <F label="Email" value={a.email} onChange={set('email')} type="email" />
-          <F label="PEC" value={a.pec} onChange={set('pec')} type="email" />
-        </div>
-      </Group>
-      <Group title="Registro imprese (facoltativo)">
-        <div className="a-three a-eq">
-          <F label="Ufficio REA (provincia)" value={a.reaUfficio} onChange={(v) => set('reaUfficio')(v.toUpperCase().slice(0, 2))} placeholder="RM" />
-          <F label="Numero REA" value={a.reaNumero} onChange={set('reaNumero')} />
-          <F label="Capitale sociale €" value={a.capitale} onChange={set('capitale')} inputMode="decimal" />
-        </div>
-      </Group>
-      <Group title="Pagamenti">
-        <div className="a-two">
-          <F label="IBAN" value={a.iban} onChange={(v) => set('iban')(v.toUpperCase())} />
-          <F label="Banca" value={a.banca} onChange={set('banca')} />
-        </div>
-        <Sel label="IVA proposta sulle nuove righe" value={String(a.ivaPredefinita)} onChange={(v) => setA((x) => (x ? { ...x, ivaPredefinita: parseFloat(v) } : x))} options={[['22', '22%'], ['10', '10%'], ['5', '5%'], ['4', '4%']]} />
-        <F label="Testo a piè di pagina (facoltativo)" value={a.piede} onChange={set('piede')} placeholder="es. Grazie per averci scelto" />
-      </Group>
-      <div className="a-sf a-sf-in">
-        <button
-          type="button"
-          className="a-btn a-prim"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              setA(await save('config', a));
-              vib(10);
-              toast('Dati azienda salvati');
-            } catch (e) {
-              toast((e as Error).message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {busy ? 'Salvo…' : 'Salva i dati'}
-        </button>
-      </div>
-    </div>
+      </Box>
+    </>
   );
 };

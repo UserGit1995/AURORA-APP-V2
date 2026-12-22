@@ -298,3 +298,19 @@ body:has(.na-xp) #xm-snow{display:none!important}
 .xp .x-grow2 span{flex:1;min-width:0}.xp .x-grow2 b{display:block;font-weight:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xp .x-grow2 small{color:#777;font-size:11px}
 .xp .x-grow2 em{font-style:normal;font-weight:bold}
 @media (max-width:860px){.xp .x-mapbox{height:360px}.xp .x-mapbar .x-chk{width:100%}.xp .x-grid2{grid-template-columns:1fr}.xp .x-kv{grid-template-columns:1fr 1fr}}
+
+/* ---- schede e moduli (aperti sopra la pagina) come finestre di Windows XP ---- */
+.na.na-xp .a-scrim{background:rgba(0,0,0,.18);z-index:115}
+.na.na-xp .a-sheet{top:50%;left:50%;right:auto;bottom:auto;z-index:116;width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 24px);transform:translate(-50%,-48%);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;
+  background:#ece9d8;color:#000;border:1px solid #0831d9;border-top:0;border-radius:8px 8px 0 0;box-shadow:0 12px 40px rgba(0,0,0,.4),inset 0 0 0 3px #0831d9;font:13px/1.4 Tahoma,Verdana,"Segoe UI",sans-serif;overflow:hidden}
+.na.na-xp .a-sheet.a-on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+.na.na-xp .a-sheet.a-wide{width:min(820px,calc(100% - 24px))}
+.na.na-xp .a-sheet.a-pd{width:min(760px,calc(100% - 24px));background:#ece9d8;border-radius:8px 8px 0 0;color:#000}
+.na.na-xp .a-sheet .a-sh,.na.na-xp .a-sheet.a-pd .a-sh{height:30px;padding:0 6px 0 10px;border:0;border-radius:7px 7px 0 0;background:linear-gradient(#0997ff 0,#0053ee 8%,#0050ee 40%,#0066ff 88%,#0050d8 100%);flex:none}
+.na.na-xp .a-sheet .a-sh h3,.na.na-xp .a-sheet.a-pd .a-sh h3{font:bold 13px "Trebuchet MS",Tahoma,sans-serif;letter-spacing:0;color:#fff;text-shadow:1px 1px 1px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.na.na-xp .a-sheet .a-sh .a-ib,.na.na-xp .a-sheet.a-pd .a-sh .a-ib{width:21px!important;height:21px!important;min-width:21px;border:1px solid #fff!important;border-radius:3px!important;background:linear-gradient(135deg,#f0a08a,#d8471f 55%,#c33a14)!important;color:#fff!important;padding:0;display:grid;place-items:center}
+.na.na-xp .a-sheet .a-sh .a-ib svg{width:13px;height:13px;stroke-width:3}
+.na.na-xp .a-sheet .a-sb{background:#fff;margin:0 3px;padding:4px 0 8px;color:#000}
+.na.na-xp .a-sheet .a-sf{background:#ece9d8;border-top:1px solid #d0d0bf;margin:0 3px 3px;padding:8px 12px;justify-content:flex-end}
+.na.na-xp .a-sheet .a-sf .a-btn{flex:0 0 auto}
+@media (max-width:860px){.na.na-xp .a-sheet,.na.na-xp .a-sheet.a-pd{width:calc(100% - 16px);max-height:calc(100dvh - 16px);border-radius:8px 8px 0 0}}

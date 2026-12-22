@@ -1,3 +1,5 @@
+import { Azioni, Btn, Lista, Schede, Tiles, nf } from '../xp/kit';
+import { Ico } from '../xp/ShellXP';
 import React, { useMemo, useRef, useState } from 'react';
 import { adminListChats, ChatConversation } from '../../../services/chat';
 import { Ic, Bi, vib } from '../../Icona';
@@ -126,73 +128,36 @@ export const ClientiView: React.FC<{ toast: (t: string) => void; nuovoDaChat?: {
     }
   };
 
+  const fonteDi = (c: Cliente) => (c.fonte === 'chat' ? 'Chat' : c.fonte === 'whatsapp' ? 'WhatsApp' : c.fonte === 'app' ? 'App' : c.fonte === 'rubrica' ? 'Rubrica' : '');
   return (
     <>
-      <div className="a-kpis a-kpis3">
-        <div className="a-card a-kpi"><Bi n="seal" s={30} /><p className="a-v"><Count v={rows.length} /></p><p>Clienti in rubrica</p></div>
-        <div className="a-card a-kpi"><Bi n="whats" s={30} /><p className="a-v"><Count v={rows.filter((c) => c.fonte === 'whatsapp' || c.fonte === 'chat').length} /></p><p>Arrivati da chat e WhatsApp</p></div>
-        <div className="a-card a-kpi"><Bi n="invoice" s={30} /><p className="a-v"><Count v={rows.filter((c) => c.piva || c.cf).length} /></p><p>Con dati per fattura</p></div>
-      </div>
-      <div className="a-tool">
-        <label className="a-fin">
-          <Ic n="search" s={18} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome, P.IVA, città o telefono" />
-        </label>
-        <div className="a-seg2">
-          {(['Tutti', 'Aziende', 'Privati'] as const).map((x) => (
-            <button key={x} type="button" className={f === x ? 'a-on' : ''} onClick={() => { setF(x); vib(5); }}>{x}</button>
-          ))}
-        </div>
-        <button type="button" className="a-btn a-prim a-sm" onClick={() => setEdit({ ...CLIENTE_VUOTO })}><Ic n="plus" s={15} /> Nuovo</button>
-      </div>
-      <div className="a-imp">
-        <button type="button" className="a-card" onClick={() => fileRef.current?.click()}>
-          <Ic n="whats" s={22} />
-          <span><b>Da WhatsApp</b><small>Condividi il contatto da WhatsApp e scegli il file</small></span>
-        </button>
-        <button type="button" className="a-card" onClick={apriChat}>
-          <Ic n="chat" s={22} />
-          <span><b>Dalla chat dell'app</b><small>Salva chi ti ha scritto</small></span>
-        </button>
-        {hasContacts && (
-          <button type="button" className="a-card" onClick={daRubrica}>
-            <Ic n="user" s={22} />
-            <span><b>Dalla rubrica</b><small>Scegli dai contatti del telefono</small></span>
-          </button>
-        )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".vcf,text/vcard,text/x-vcard"
-          hidden
-          onChange={(e) => {
-            const fl = e.target.files?.[0];
-            if (fl) daVcf(fl);
-            e.target.value = '';
-          }}
-        />
-      </div>
-      {error && <div className="a-card a-warn"><Ic n="shield" s={18} />{error}</div>}
-      <div className="a-card a-list">
-        <div className="a-ch"><h2>{list.length === 1 ? '1 cliente' : `${list.length.toLocaleString('it-IT')} clienti`}</h2></div>
-        {!ready && <div className="a-empty">Caricamento…</div>}
-        {ready && list.length === 0 && <div className="a-empty">{rows.length ? 'Nessun cliente trovato.' : 'La rubrica è vuota: aggiungi il primo cliente.'}</div>}
-        {list.map((c, i) => (
-          <div key={c.id} className="a-row a-crow" style={{ animationDelay: `${Math.min(i, 12) * 22}ms` }} role="button" tabIndex={0} onClick={() => setEdit(c)} onKeyDown={(e) => e.key === 'Enter' && setEdit(c)}>
-            <span className="a-oav">{c.logo ? <img src={c.logo} alt="" loading="lazy" /> : iniziali(nomeCliente(c))}</span>
-            <span className="a-tx">
-              <b>{nomeCliente(c)}</b>
-              <small>{[c.comune, c.telefono, c.piva && `P.IVA ${c.piva}`].filter(Boolean).join(' · ') || 'Dati da completare'}</small>
-            </span>
-            {c.fonte !== 'manuale' && <span className="a-src">{c.fonte === 'chat' ? 'Chat' : c.fonte === 'whatsapp' ? 'WhatsApp' : c.fonte === 'app' ? 'App' : 'Rubrica'}</span>}
-            {c.telefono && (
-              <a className="a-ib a-sib a-wa" href={`https://wa.me/${numeroWa(c.telefono)}`} target="_blank" rel="noreferrer" title="Scrivi su WhatsApp" aria-label="Scrivi su WhatsApp" onClick={(e) => e.stopPropagation()}>
-                <Ic n="whats" s={17} />
-              </a>
-            )}
-          </div>
-        ))}
-      </div>
+      <Azioni>
+        <Btn ic="plus" pri onClick={() => setEdit({ ...CLIENTE_VUOTO })}>Nuovo cliente</Btn>
+        <Btn wa onClick={() => fileRef.current?.click()}>Importa da WhatsApp</Btn>
+        <Btn ic="chat" onClick={apriChat}>Dalla chat</Btn>
+        {hasContacts && <Btn ic="user" onClick={daRubrica}>Dalla rubrica</Btn>}
+      </Azioni>
+      <input ref={fileRef} type="file" accept=".vcf,text/vcard,text/x-vcard" hidden
+        onChange={(e) => { const fl = e.target.files?.[0]; if (fl) daVcf(fl); e.target.value = ''; }} />
+      <Tiles items={[
+        { ic: 'book2', v: nf(rows.length), l: 'clienti in rubrica' },
+        { ic: 'chat', v: nf(rows.filter((c) => c.fonte === 'whatsapp' || c.fonte === 'chat').length), l: 'arrivati da chat e WhatsApp' },
+        { ic: 'doc', v: nf(rows.filter((c) => c.piva || c.cf).length), l: 'con dati per fattura' },
+      ]} />
+      {error && <div className="x-note x-warnbox">{error}</div>}
+      <div className="x-lvbar"><input type="search" className="x-in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome, P.IVA, città o telefono" /></div>
+      <Schede items={(['Tutti', 'Aziende', 'Privati'] as const).map((x) => ({ k: x, t: `${x} (${x === 'Tutti' ? rows.length : rows.filter((c) => (x === 'Privati') === (c.tipoSoggetto === 'privato')).length})` }))} value={f} onPick={(k) => setF(k as typeof f)}>
+        <Lista<Cliente> rows={list} k={(c) => c.id} onSel={(c) => setEdit(c)} onOpen={(c) => setEdit(c)} vuoto={!ready ? 'Caricamento…' : rows.length ? 'Nessun cliente trovato.' : 'La rubrica è vuota: aggiungi il primo cliente.'} cols={[
+          { t: '', th: true, w: 46, h: (c) => (c.logo ? <img src={c.logo} alt="" loading="lazy" /> : <Ico n="book2" s={30} />) },
+          { t: 'Cliente', v: (c) => nomeCliente(c).toLowerCase(), h: (c) => <b>{nomeCliente(c)}</b> },
+          { t: 'Attività', hm: true, v: (c) => c.tipoSoggetto, h: (c) => (c.tipoSoggetto === 'privato' ? 'Privato' : 'Azienda') + (c.piva ? ` · P.IVA ${c.piva}` : '') },
+          { t: 'Zona', hm: true, v: (c) => c.comune || '', h: (c) => [c.comune, c.provincia && `(${c.provincia})`].filter(Boolean).join(' ') || <span className="x-muted">—</span> },
+          { t: 'Telefono', v: (c) => c.telefono || '', h: (c) => c.telefono || <span className="x-muted">—</span> },
+          { t: 'Arrivato da', hm: true, v: (c) => fonteDi(c), h: (c) => <span className="x-muted">{fonteDi(c) || 'A mano'}</span> },
+          { t: '', w: 110, h: (c) => (c.telefono ? <a className="x-btn x-wa" href={`https://wa.me/${numeroWa(c.telefono)}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><img src="/nuova/pannello/social/whatsapp.png" alt="" />Scrivi</a> : null) },
+        ]} />
+      </Schede>
+      <p className="x-note" style={{ marginTop: 8 }}>Tocca un cliente per vedere e modificare i suoi dati.</p>
 
       {chats && (
         <Sheet title="Salva dalla chat" onClose={() => setChats(null)}>

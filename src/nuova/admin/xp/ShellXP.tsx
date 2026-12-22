@@ -44,6 +44,10 @@ const TASKS: Record<string, [string, string][]> = {
 const ORDINE = ['Catalogo', 'Vendite e promozioni', 'Clienti', 'Gestionale', 'Immagini', 'Personalizzazioni', 'Impostazioni', 'Generale'];
 
 /* pulsanti in alto a destra nell'intestazione della pagina, come nell'artefatto */
+/* apre gli strumenti completi della pagina (quelli di prima) in una finestra XP */
+export const XPStrumenti = React.createContext<(titolo: string | null) => void>(() => undefined);
+export const useStrumenti = () => React.useContext(XPStrumenti);
+
 export function usePacts() {
   const [el, setEl] = useState<HTMLElement | null>(null);
   useEffect(() => { setEl(document.getElementById('x-pacts')); }, []);
@@ -79,6 +83,8 @@ export const ShellXP: React.FC<{
 }> = (p) => {
   const [tema, setTema] = useState(leggiTema);
   const [chiusi, setChiusi] = useState<Set<string>>(new Set(['Immagini', 'Personalizzazioni']));
+  const [lwin, setLwin] = useState<string | null>(null);
+  useEffect(() => { setLwin(null); }, [p.tab, p.vista.k]);
   const [paneOff, setPaneOff] = useState(false);
   const [paneMob, setPaneMob] = useState(false);
   const [notifOn, setNotifOn] = useState(false);
@@ -248,8 +254,13 @@ export const ShellXP: React.FC<{
         {paneMob && <div className="x-velo" onClick={() => setPaneMob(false)} />}
         <main ref={p.scrollRef as React.RefObject<HTMLElement>} className={`xp-content${blu ? ' x-cpblue' : ''}${p.full && !blu ? ' x-pfull' : ''}`}>
           <div ref={boxRef} className="x-box">
-            {corpo}
-            <div className={`x-pbody x-page x-legacy a-legacy p26-view${p.tab === 'removebg' ? ' x-noskin' : ''}`} style={p.legacyOn && p.vista.k === 'tab' ? undefined : { display: 'none' }}>{p.legacy}</div>
+            <XPStrumenti.Provider value={setLwin}>{corpo}</XPStrumenti.Provider>
+            <div className={`x-lwrap${lwin ? ' x-lwin' : ''}`} style={(p.legacyOn && p.vista.k === 'tab') || lwin ? undefined : { display: 'none' }} onMouseDown={(e) => { if (lwin && e.target === e.currentTarget) setLwin(null); }}>
+              <div className="x-lpan" role={lwin ? 'dialog' : undefined} aria-label={lwin || undefined}>
+                <div className="x-title"><Ico n={XP_ICO[p.tab] || 'sliders'} /><span>{lwin}</span><button type="button" className="x-tbx" onClick={() => setLwin(null)} aria-label="Chiudi" /></div>
+                <div className={`x-pbody x-page x-legacy a-legacy p26-view${p.tab === 'removebg' ? ' x-noskin' : ''}`}>{p.legacy}</div>
+              </div>
+            </div>
           </div>
         </main>
       </div>

@@ -26,6 +26,12 @@ import { RuoliView } from './RuoliView';
 import { ShellXP, XPVista } from './xp/ShellXP';
 import { ProdottiXP } from './xp/ProdottiXP';
 import { PanoramicaXP } from './xp/PanoramicaXP';
+import { OrdiniXP } from './xp/OrdiniXP';
+import { ChatXP } from './xp/ChatXP';
+import { CategorieXP, SottocategorieXP, OfferteXP, VolantinoXP, ImmaginiXP, CopiaFotoXP, RichiesteXP, PackagingXP, ParametriXP, SkinXP, BackupXP } from './xp/PagineXP';
+
+/* pagine rifatte come l'artefatto XP (le altre del gestionale sono rifatte dentro i loro file) */
+const XP_NUOVE = new Set<string>(['orders', 'chat', 'categories', 'subcategories', 'flash', 'flyer', 'images', 'supplierphotos', 'requests', 'packaging', 'settings', 'skin', 'backup']);
 
 /*
  * Pannello di gestione con la grafica del prototipo "Aurora Pannello Admin".
@@ -402,7 +408,22 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
   const viewXP = p.activeTab === 'overview'
     ? <PanoramicaXP go={(t) => go(t as AdmTab)} onNewProduct={p.onNewProduct} chatUnread={p.chatUnread} newRequests={p.newRequests} noPhoto={noPhoto} backupDue={p.backupDue} supplierPhotos={p.supplierPhotos} />
     : p.activeTab === 'visite' ? <VisiteXP toast={toast} key="visite" />
-    : custom ? <div className="a-vin p26-view" key={p.activeTab}>{view}</div> : null;
+    : XP_NUOVE.has(p.activeTab) ? <div className="x-xv p26-view" key={p.activeTab}>{
+      p.activeTab === 'orders' ? <OrdiniXP go={(t) => go(t as AdmTab)} onFull={p.onEditOrderFull} toast={toast} />
+      : p.activeTab === 'chat' ? <ChatXP onUnread={p.onChatUnread} toast={toast} />
+      : p.activeTab === 'categories' ? <CategorieXP toast={toast} />
+      : p.activeTab === 'subcategories' ? <SottocategorieXP toast={toast} />
+      : p.activeTab === 'flash' ? <OfferteXP toast={toast} />
+      : p.activeTab === 'flyer' ? <VolantinoXP toast={toast} />
+      : p.activeTab === 'images' ? <ImmaginiXP toast={toast} go={(t) => go(t as AdmTab)} />
+      : p.activeTab === 'supplierphotos' ? <CopiaFotoXP toast={toast} />
+      : p.activeTab === 'requests' ? <RichiesteXP toast={toast} />
+      : p.activeTab === 'packaging' ? <PackagingXP toast={toast} />
+      : p.activeTab === 'settings' ? <ParametriXP toast={toast} />
+      : p.activeTab === 'skin' ? <SkinXP toast={toast} />
+      : <BackupXP toast={toast} />
+    }</div>
+    : custom ? <div className="x-xv p26-view" key={p.activeTab}>{view}</div> : null;
 
   return (
     <div className="na p26 na-xp">
@@ -423,7 +444,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
         full={p.activeTab === 'chat'}
         scrollRef={viewRef}
         legacy={p.children}
-        legacyOn={!custom && p.activeTab !== 'overview'}
+        legacyOn={!custom && p.activeTab !== 'overview' && !XP_NUOVE.has(p.activeTab)}
       >
         {viewXP}
       </ShellXP>

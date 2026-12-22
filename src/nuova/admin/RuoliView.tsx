@@ -1,3 +1,5 @@
+import { Azioni, Box, Btn, Finestra, Lista } from './xp/kit';
+import { Ico } from './xp/ShellXP';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ic, vib } from '../Icona';
 import { RegisteredUser, adminListUsers } from '../../services/users';
@@ -94,73 +96,43 @@ export const RuoliView: React.FC<{ toast: (t: string) => void }> = ({ toast }) =
   const nAdmin = [...staff.values()].filter((s) => s.ruolo === 'admin').length;
   const nMod = [...staff.values()].filter((s) => s.ruolo === 'moderatore').length;
 
+  const PUO: Record<Ruolo, string> = { admin: 'tutto: prezzi, ordini, clienti, fatture, impostazioni e backup', moderatore: 'ordini, chat clienti e prodotti (senza prezzi)', cliente: 'niente nel pannello' };
+  const [aggiungi, setAggiungi] = useState(false);
+  const staffList = (users || []).filter((u) => staff.has(u.id)).sort((a, b) => (proprietario(a) ? -1 : proprietario(b) ? 1 : nomeUtente(a).localeCompare(nomeUtente(b))));
+  const cerca = list.filter((u) => !staff.has(u.id)).slice(0, 50);
+  const selRuolo = (u: RegisteredUser) => (
+    <select value={ruoloDi(u)} disabled={busy === u.id} onClick={(e) => e.stopPropagation()} onChange={(e) => imposta(u, e.target.value as Ruolo)} aria-label={`Ruolo di ${nomeUtente(u)}`}>
+      {(['cliente', 'moderatore', 'admin'] as Ruolo[]).map((x) => <option key={x} value={x}>{x === 'cliente' ? 'Nessun accesso' : NOMI[x]}</option>)}
+    </select>
+  );
   return (
     <>
-      <div className="p26-ruoli-info">
-        <div className="c adm">
-          <b><Ic n="shield" s={18} />Admin <em>{nAdmin}</em></b>
-          <p>Può fare tutto: prodotti e prezzi, ordini, chat, clienti, gestionale, fatture, impostazioni e backup.</p>
-        </div>
-        <div className="c mod">
-          <b><Ic n="user" s={18} />Moderatore <em>{nMod}</em></b>
-          <p>Gestisce ordini, chat clienti e prodotti con le loro foto. Non può cambiare i prezzi, né creare o cancellare prodotti, e non vede il resto del pannello.</p>
-        </div>
+      <Azioni>
+        <Btn ic="plus" pri onClick={() => { setAggiungi(true); setF('Tutti'); }}>Aggiungi persona</Btn>
+        <Btn ic="refresh" onClick={() => { setUsers(null); load(); }}>Aggiorna</Btn>
+      </Azioni>
+      {error && <div className="x-note x-warnbox">{error}</div>}
+      <Lista<RegisteredUser> rows={staffList} k={(u) => u.id} vuoto={!users ? 'Caricamento…' : 'Nessun admin o moderatore oltre a te: premi «Aggiungi persona».'} cols={[
+        { t: '', th: true, w: 46, h: (u) => <Ico n={proprietario(u) ? 'shield' : 'user'} s={30} /> },
+        { t: 'Nome', h: (u) => <><b>{nomeUtente(u)}</b><br /><span className="x-muted">{u.email}</span></> },
+        { t: 'Ruolo', w: 170, h: (u) => (proprietario(u) ? 'Proprietario' : selRuolo(u)) },
+        { t: 'Può', hm: true, h: (u) => <span className="x-muted">{proprietario(u) ? 'tutto' : PUO[ruoloDi(u)]}</span> },
+      ]} />
+      <div className="x-grid2" style={{ marginTop: 14 }}>
+        <Box t={`Admin (${nAdmin})`}><p style={{ margin: 0 }}>Può fare tutto: prodotti e prezzi, ordini, chat, clienti, gestionale, fatture, impostazioni e backup.</p></Box>
+        <Box t={`Moderatore (${nMod})`}><p style={{ margin: 0 }}>Gestisce ordini, chat clienti e prodotti con le loro foto. Non può cambiare i prezzi, né creare o cancellare prodotti, e non vede il resto del pannello.</p></Box>
       </div>
-
-      <div className="a-tool">
-        <label className="a-fin">
-          <Ic n="search" s={18} />
-          <input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value) setF('Tutti'); }} placeholder="Cerca per nome, email o telefono" aria-label="Cerca utente" />
-        </label>
-        <div className="a-seg2">
-          {(['Staff', 'Tutti'] as const).map((x) => (
-            <button key={x} type="button" className={f === x ? 'a-on' : ''} onClick={() => { setF(x); vib(5); }}>{x === 'Staff' ? 'Admin e moderatori' : 'Tutti gli utenti'}</button>
-          ))}
-        </div>
-        <button type="button" className="a-btn a-gh a-sm" onClick={() => { setUsers(null); load(); }}><Ic n="repeat" s={15} /> Aggiorna</button>
-      </div>
-      {error && <div className="a-card a-warn"><Ic n="shield" s={18} />{error}</div>}
-
-      <div className="a-card a-list">
-        <div className="a-ch"><h2>{f === 'Staff' ? 'Chi ha accesso al pannello' : 'Tutti gli utenti registrati'}</h2></div>
-        {!users && <div className="a-empty">Caricamento…</div>}
-        {users && list.length === 0 && (
-          <div className="a-empty">{f === 'Staff' ? 'Nessun admin o moderatore oltre a te. Scegli «Tutti gli utenti» per nominarne uno.' : 'Nessun utente trovato.'}</div>
-        )}
-        {list.map((u) => {
-          const r = ruoloDi(u);
-          const prop = proprietario(u);
-          return (
-            <div key={u.id} className="a-row p26-ruolo">
-              <span className="a-oav">{u.avatarUrl ? <img src={u.avatarUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : iniziali(nomeUtente(u))}</span>
-              <span className="a-tx">
-                <b>{nomeUtente(u)}</b>
-                <small>{[u.email, u.company && u.company !== u.name ? u.company : ''].filter(Boolean).join(' · ')}</small>
-              </span>
-              {prop ? (
-                <span className="p26-prop"><Ic n="shield" s={15} />Proprietario</span>
-              ) : (
-                <div className="p26-rseg" role="radiogroup" aria-label={`Ruolo di ${nomeUtente(u)}`}>
-                  {(['cliente', 'moderatore', 'admin'] as Ruolo[]).map((x) => (
-                    <button
-                      key={x}
-                      type="button"
-                      role="radio"
-                      aria-checked={r === x}
-                      disabled={busy === u.id}
-                      className={r === x ? `on r-${x}` : ''}
-                      onClick={() => imposta(u, x)}
-                    >
-                      {NOMI[x]}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p className="a-note">Solo tu, come proprietario, puoi vedere questa pagina e cambiare i ruoli. Chi nomini deve prima registrarsi nel sito; il nuovo ruolo vale dal suo prossimo accesso o ricaricamento della pagina.</p>
+      <p className="x-note">Solo tu, come proprietario, puoi vedere questa pagina e cambiare i ruoli. Chi nomini deve prima registrarsi nel sito; il nuovo ruolo vale dal suo prossimo accesso o ricaricamento della pagina.</p>
+      {aggiungi && (
+        <Finestra titolo="Aggiungi persona" ic="users" onClose={() => { setAggiungi(false); setQ(''); setF('Staff'); }} largo={640} piedi={<Btn pri onClick={() => { setAggiungi(false); setQ(''); setF('Staff'); }}>Chiudi</Btn>}>
+          <p style={{ marginTop: 0 }}>Cerca la persona tra gli utenti registrati e scegli il ruolo.</p>
+          <input className="x-in" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome, email o telefono" style={{ marginBottom: 8 }} />
+          <Lista<RegisteredUser> rows={cerca} k={(u) => u.id} maxH="50vh" vuoto="Nessun utente trovato." cols={[
+            { t: 'Nome', h: (u) => <><b>{nomeUtente(u)}</b><br /><span className="x-muted">{u.email}</span></> },
+            { t: 'Ruolo', w: 170, h: (u) => selRuolo(u) },
+          ]} />
+        </Finestra>
+      )}
     </>
   );
 };

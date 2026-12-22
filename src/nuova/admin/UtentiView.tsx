@@ -1,3 +1,5 @@
+import { Azioni, Btn, Lista, Schede, Stato, Tiles, nf } from './xp/kit';
+import { Ico } from './xp/ShellXP';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ic, Bi, vib } from '../Icona';
 import {
@@ -80,62 +82,30 @@ export const UtentiView: React.FC<{ toast: (t: string) => void }> = ({ toast }) 
   }, [users, q, f, attivi]);
 
   const all = users || [];
+  const sconto = (u: RegisteredUser) => (attivi.get(u.id) || []).map(benefitLabel).join(', ');
   return (
     <>
-      <div className="a-kpis a-kpis3">
-        <div className="a-card a-kpi"><Bi n="seal" s={30} /><p className="a-v"><Count v={all.length} /></p><p>Utenti registrati</p></div>
-        <div className="a-card a-kpi"><Bi n="clock" s={30} /><p className="a-v"><Count v={all.filter(isNuovo).length} /></p><p>Nuovi negli ultimi 7 giorni</p></div>
-        <div className="a-card a-kpi"><Bi n="invoice" s={30} /><p className="a-v"><Count v={all.filter((u) => u.ordersCount > 0).length} /></p><p>Hanno già ordinato</p></div>
-      </div>
-      <div className="a-tool">
-        <label className="a-fin">
-          <Ic n="search" s={18} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome, email, telefono o città" />
-        </label>
-        <div className="a-seg2">
-          {(['Tutti', 'Nuovi', 'Attività', 'Privati', 'Con bonus'] as const).map((x) => (
-            <button key={x} type="button" className={f === x ? 'a-on' : ''} onClick={() => { setF(x); vib(5); }}>{x}</button>
-          ))}
-        </div>
-        <button type="button" className="a-btn a-gh a-sm" onClick={() => { setUsers(null); load(); }}><Ic n="repeat" s={15} /> Aggiorna</button>
-      </div>
-      {error && <div className="a-card a-warn"><Ic n="shield" s={18} />{error}</div>}
-      <div className="a-card a-list">
-        <div className="a-ch"><h2>{list.length === 1 ? '1 utente' : `${list.length.toLocaleString('it-IT')} utenti`}</h2></div>
-        {!users && <div className="a-empty">Caricamento…</div>}
-        {users && list.length === 0 && !error && <div className="a-empty">{all.length ? 'Nessun utente trovato.' : 'Nessuno si è ancora registrato.'}</div>}
-        {list.map((u, i) => {
-          const b = attivi.get(u.id);
-          return (
-            <div
-              key={u.id}
-              className="a-row a-crow"
-              style={{ animationDelay: `${Math.min(i, 12) * 22}ms` }}
-              role="button"
-              tabIndex={0}
-              onClick={() => setOpen(u)}
-              onKeyDown={(e) => e.key === 'Enter' && setOpen(u)}
-            >
-              <span className="a-oav">{u.avatarUrl ? <img src={u.avatarUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : iniziali(nomeUtente(u))}</span>
-              <span className="a-tx">
-                <b>{nomeUtente(u)}</b>
-                <small>
-                  {[`Registrato il ${dataOra(u.registeredAt)}`, u.city, u.ordersCount ? `${u.ordersCount} ${u.ordersCount === 1 ? 'ordine' : 'ordini'}` : 'nessun ordine'].filter(Boolean).join(' · ')}
-                </small>
-              </span>
-              {isNuovo(u) && <span className="a-pill a-p-new"><i />Nuovo</span>}
-              {b && <span className="a-pill a-p-ship" title={b.map(benefitLabel).join(', ')}><i />{b.length === 1 ? (b[0].kind === 'bonus' ? 'Bonus' : 'Sconto') : `${b.length} vantaggi`}</span>}
-              {inPortafoglio(u) && <span className="a-src">Portafoglio</span>}
-              {u.phone && (
-                <a className="a-ib a-sib a-wa" href={`https://wa.me/${numeroWa(u.phone)}`} target="_blank" rel="noreferrer" title="Scrivi su WhatsApp" aria-label="Scrivi su WhatsApp" onClick={(e) => e.stopPropagation()}>
-                  <Ic n="whats" s={17} />
-                </a>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p className="a-note">Qui compare chiunque crei un account nell'app. Chi ordina senza registrarsi lo trovi solo in Ordini.</p>
+      <Azioni><Btn ic="refresh" onClick={() => { setUsers(null); load(); }}>Aggiorna</Btn></Azioni>
+      <Tiles items={[
+        { ic: 'users', v: nf(all.length), l: 'utenti registrati' },
+        { ic: 'timer', v: nf(all.filter(isNuovo).length), l: 'nuovi negli ultimi 7 giorni' },
+        { ic: 'orders', v: nf(all.filter((u) => u.ordersCount > 0).length), l: 'hanno già ordinato' },
+      ]} />
+      {error && <div className="x-note x-warnbox">{error}</div>}
+      <div className="x-lvbar"><input type="search" className="x-in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome, email, telefono o città" /></div>
+      <Schede items={(['Tutti', 'Nuovi', 'Attività', 'Privati', 'Con bonus'] as const).map((x) => ({ k: x, t: x }))} value={f} onPick={(k) => setF(k as typeof f)}>
+        <Lista<RegisteredUser> rows={list} k={(u) => u.id} onSel={(u) => setOpen(u)} onOpen={(u) => setOpen(u)}
+          vuoto={!users ? 'Caricamento…' : all.length ? 'Nessun utente trovato.' : 'Nessuno si è ancora registrato.'} cols={[
+          { t: '', th: true, w: 46, h: (u) => (u.avatarUrl ? <img src={u.avatarUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ borderRadius: '50%' }} /> : <Ico n="user" s={30} />) },
+          { t: 'Nome', v: (u) => nomeUtente(u).toLowerCase(), h: (u) => <><b>{nomeUtente(u)}</b>{isNuovo(u) ? <> <Stato c="b">Nuovo</Stato></> : null}{inPortafoglio(u) ? <span className="x-muted"> · in portafoglio</span> : null}<br /><span className="x-muted">{u.email}</span></> },
+          { t: 'Tipo', hm: true, w: 90, v: (u) => u.customerType, h: (u) => (u.customerType === 'attivita' ? 'Attività' : 'Privato') },
+          { t: 'Registrato il', hm: true, w: 150, v: (u) => u.registeredAt, h: (u) => dataOra(u.registeredAt) },
+          { t: 'Ordini', r: true, w: 70, v: (u) => u.ordersCount, h: (u) => u.ordersCount },
+          { t: 'Sconto personale', r: true, hm: true, v: (u) => sconto(u), h: (u) => sconto(u) || '—' },
+          { t: '', w: 110, h: (u) => (u.phone ? <a className="x-btn x-wa" href={`https://wa.me/${numeroWa(u.phone)}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><img src="/nuova/pannello/social/whatsapp.png" alt="" />Scrivi</a> : null) },
+        ]} />
+      </Schede>
+      <p className="x-note" style={{ marginTop: 8 }}>Qui compare chiunque crei un account nell'app. Chi ordina senza registrarsi lo trovi solo in Ordini. Tocca un utente per bonus e sconti personali.</p>
 
       {open && (
         <UtenteSheet
