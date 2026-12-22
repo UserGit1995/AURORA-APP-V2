@@ -232,7 +232,7 @@ function immagini(titolo: string, riserva = ''): Promise<Img> {
   }
   return inCorso.get(k)!;
 }
-function useImmagini(titolo: string, riserva = ''): Img {
+export function useImmagini(titolo: string, riserva = ''): Img {
   const k = titolo.toLowerCase();
   const [r, setR] = useState<Img>(() => (titolo && mem[k]) || { foto: '', stemma: '' });
   useEffect(() => {
@@ -277,7 +277,7 @@ async function scaricaCitta(nome: string, lat: number, lon: number): Promise<Img
   }
   return vuoto;
 }
-function useCitta(nome: string, lat: number, lon: number): ImgC {
+export function useCitta(nome: string, lat: number, lon: number): ImgC {
   const k = nome && lat && lon ? chiaveC(nome, lat, lon) : '';
   const [r, setR] = useState<ImgC>(() => (k && memC[k]) || { foto: '', stemma: '', nome: '' });
   useEffect(() => {
@@ -766,7 +766,7 @@ export type VisitaRiga = VisitaLuogo & {
   browser?: string | null;
   cap?: string | null;
 };
-const percorso = (u?: string | null) => {
+export const percorso = (u?: string | null) => {
   if (!u) return '';
   try {
     const x = new URL(u, 'https://x.it');

@@ -11,6 +11,7 @@ import { Ic, Bi, eur, vib } from '../Icona';
 import { ClientiView } from './gestione/Clienti';
 import { UtentiView } from './UtentiView';
 import { VisiteView, useVisiteSettimana } from './VisiteView';
+import { VisiteXP } from './xp/VisiteXP';
 import { FornitoreView } from './FornitoreView';
 import { MagazzinoView } from './gestione/Magazzino';
 import { AziendaView, DdtView, FattureView } from './gestione/Documenti';
@@ -133,7 +134,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
   const NAV_TUTTO: [string, NavItem[]][] = [
     ['Generale', [
       { id: 'overview', icon: 'dash', label: 'Panoramica', desc: 'Riepilogo di vendite, ordini e avvisi.' },
-      { id: 'visite', icon: 'eye', label: 'Visite al sito', desc: 'Quante persone entrano nel sito e da dove: paese, regione, città e IP.', big: 'route' },
+      { id: 'visite', icon: 'eye', label: 'Visite al sito', desc: 'Quante persone entrano nel sito e da dove arrivano.', big: 'route' },
     ]],
     ['Catalogo', [
       { id: 'products', icon: 'package', label: 'Prodotti', badge: fmtN(productsList.length), desc: 'Modifica prezzi, giacenze, schede tecniche e foto.', big: 'boxes', em: `${fmtN(productsList.length)} prodotti` },
@@ -400,6 +401,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
   const navXP = NAV.map(([g, it]) => [g, it.map((i) => ({ id: i.id, label: i.label, desc: i.desc, badge: i.badge, hot: i.hot }))] as [string, { id: string; label: string; desc: string; badge?: string; hot?: boolean }[]]);
   const viewXP = p.activeTab === 'overview'
     ? <PanoramicaXP go={(t) => go(t as AdmTab)} onNewProduct={p.onNewProduct} chatUnread={p.chatUnread} newRequests={p.newRequests} noPhoto={noPhoto} backupDue={p.backupDue} supplierPhotos={p.supplierPhotos} />
+    : p.activeTab === 'visite' ? <VisiteXP toast={toast} key="visite" />
     : custom ? <div className="a-vin p26-view" key={p.activeTab}>{view}</div> : null;
 
   return (

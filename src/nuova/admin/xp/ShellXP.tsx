@@ -43,6 +43,13 @@ const TASKS: Record<string, [string, string][]> = {
 };
 const ORDINE = ['Catalogo', 'Vendite e promozioni', 'Clienti', 'Gestionale', 'Immagini', 'Personalizzazioni', 'Impostazioni', 'Generale'];
 
+/* pulsanti in alto a destra nell'intestazione della pagina, come nell'artefatto */
+export function usePacts() {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useEffect(() => { setEl(document.getElementById('x-pacts')); }, []);
+  return el;
+}
+
 export const Ico: React.FC<{ n: string; s?: number; className?: string }> = ({ n, s = 16, className }) => (
   <span className={`x-ic ${className || ''}`} style={{ width: s, height: s }} dangerouslySetInnerHTML={{ __html: xpIco(n) }} />
 );
@@ -182,7 +189,7 @@ export const ShellXP: React.FC<{
       <>
         {nav2([{ l: 'Pannello di gestione', v: { k: 'home' } }, ...(cur ? [{ l: nGruppo(cur.g), v: { k: 'cat', g: cur.g } as XPVista }] : []), { l: cur?.label || '' }])}
         {cur && (
-          <div className="x-phead"><Ico n={XP_ICO[cur.id] || 'folder'} s={48} /><div><h1>{cur.label}</h1><p>{cur.desc}</p></div></div>
+          <div className="x-phead"><Ico n={XP_ICO[cur.id] || 'folder'} s={48} /><div><h1>{cur.label}</h1><p>{cur.desc}</p></div><div className="x-pacts" id="x-pacts" /></div>
         )}
         {p.children ? <div className="x-pbody x-page">{p.children}</div> : null}
       </>
