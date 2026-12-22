@@ -410,7 +410,7 @@ export const NuovaAdmin: React.FC<NuovaAdminProps> = (p) => {
     : p.activeTab === 'visite' ? <VisiteXP toast={toast} key="visite" />
     : XP_NUOVE.has(p.activeTab) ? <div className="x-xv p26-view" key={p.activeTab}>{
       p.activeTab === 'orders' ? <OrdiniXP go={(t) => go(t as AdmTab)} onFull={p.onEditOrderFull} toast={toast} />
-      : p.activeTab === 'chat' ? <ChatXP onUnread={p.onChatUnread} toast={toast} />
+      : p.activeTab === 'chat' ? <ChatXP onUnread={p.onChatUnread} toast={toast} onEsci={() => vaiVista({ k: 'home' })} />
       : p.activeTab === 'categories' ? <CategorieXP toast={toast} />
       : p.activeTab === 'subcategories' ? <SottocategorieXP toast={toast} />
       : p.activeTab === 'flash' ? <OfferteXP toast={toast} />

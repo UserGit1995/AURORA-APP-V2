@@ -135,3 +135,15 @@
   .xp .x-srow{padding:6px 8px}
   .xp .x-srcs{gap:3px}
 }
+/* chat a schermo intero, come WhatsApp */
+.xp .x-wac.x-wafull{position:fixed;inset:0;z-index:100;height:auto;min-height:0;border:0;background:#fff;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);grid-template-columns:340px minmax(0,1fr)}
+.xp .x-wafull .x-wa-list{display:flex;flex-direction:column}
+.xp .x-wa-lhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f0f2f5;border-bottom:1px solid #d1d7db;min-height:56px}
+.xp .x-wa-lhead b{flex:1;font-size:17px;font-weight:600;color:#111b21}
+.xp .x-wa-head{min-height:56px}
+.xp .x-wa-pan{border:1px solid #d1d7db;background:#fff;border-radius:16px;padding:5px 12px;font-size:13px;color:#008069;font-weight:600;cursor:pointer;flex:none}
+.xp .x-wa-pan:hover{background:#e7f7f1}
+.xp .x-wafull .x-wa-head .x-wa-pan{margin-left:4px}
+@media (min-width:861px){.xp .x-wafull .x-wa-head .x-wa-pan{display:none}}
+@media (max-width:860px){.xp .x-wac.x-wafull{grid-template-columns:1fr}.xp .x-wa-head .x-wa-pan{padding:4px 9px;font-size:12px}}
+.xp .x-wa-head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xp .x-wa-head small{white-space:nowrap}

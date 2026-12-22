@@ -16,10 +16,11 @@ const I = {
   user: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#54656f" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>,
   wa: <svg width="20" height="20" viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z" /></svg>,
   tel: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#54656f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.8 2z" /></svg>,
+  bell: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#54656f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" /></svg>,
   del: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#54656f" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>,
 };
 
-export const ChatXP: React.FC<{ onUnread: (n: number) => void; toast: (t: string) => void }> = ({ onUnread, toast }) => {
+export const ChatXP: React.FC<{ onUnread: (n: number) => void; toast: (t: string) => void; onEsci: () => void }> = ({ onUnread, toast, onEsci }) => {
   const [list, setList] = useState<ChatConversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -118,9 +119,14 @@ export const ChatXP: React.FC<{ onUnread: (n: number) => void; toast: (t: string
 
   return (
     <>
-      <Azioni><Btn ic="bell" onClick={() => setNotif(true)}>Notifiche sul telefono</Btn></Azioni>
-      <div className={`x-wac${aperta ? ' x-aperta' : ''}`}>
+      <div className={`x-wac x-wafull${aperta ? ' x-aperta' : ''}`}>
         <div className="x-wa-list">
+          <div className="x-wa-lhead">
+            <button className="x-wa-ib" type="button" aria-label="Torna al pannello di gestione" title="Torna al pannello di gestione" onClick={onEsci}>{I.back}</button>
+            <b>Chat clienti</b>
+            <button className="x-wa-ib" type="button" aria-label="Notifiche sul telefono" title="Notifiche sul telefono" onClick={() => setNotif(true)}>{I.bell}</button>
+            <button className="x-wa-pan" type="button" onClick={onEsci}>Pannello</button>
+          </div>
           {loading && <div className="x-wa-vuoto">Caricamento…</div>}
           {!loading && !list.length && <div className="x-wa-vuoto">{err ? 'Connessione assente, riprovo…' : 'Ancora nessun messaggio dai clienti.'}</div>}
           {list.map((c) => (
@@ -136,13 +142,14 @@ export const ChatXP: React.FC<{ onUnread: (n: number) => void; toast: (t: string
           {open ? (
             <>
               <div className="x-wa-head">
-                <button className="x-wa-back" type="button" aria-label="Torna alle chat" onClick={() => setAperta(false)}>{I.back}</button>
+                <button className="x-wa-back" type="button" aria-label="Torna ai contatti" title="Torna ai contatti" onClick={() => setAperta(false)}>{I.back}</button>
                 <span className="x-wa-av" style={{ background: colore(open.name) }}>{iniziali(open.name).slice(0, 1)}</span>
                 <span style={{ minWidth: 0, flex: 1 }}><b style={{ fontWeight: 600, display: 'block' }}>{open.name}</b><small style={{ color: '#667781' }}>{open.phone}</small></span>
                 <button className="x-wa-ib" type="button" title="Salva nel portafoglio clienti" aria-label="Salva nel portafoglio clienti" onClick={salvaRubrica}>{I.user}</button>
                 <a className="x-wa-ib" href={waLink(open)} target="_blank" rel="noopener noreferrer" title="Avvisa su WhatsApp" aria-label="Avvisa su WhatsApp">{I.wa}</a>
                 <a className="x-wa-ib" href={`tel:${open.phone}`} title="Chiama" aria-label="Chiama">{I.tel}</a>
                 <button className="x-wa-ib" type="button" title="Elimina la chat" aria-label="Elimina la chat" onClick={del}>{I.del}</button>
+                <button className="x-wa-pan" type="button" onClick={onEsci}>Pannello</button>
               </div>
               <div className="x-wa-msgs" ref={boxRef}>
                 {msgs.map((m) => <div key={m.id} className={`x-wa-m${m.sender === 'admin' ? ' x-me' : ''}`}>{m.body}<small>{formatChatTime(m.created_at)}</small></div>)}
@@ -159,7 +166,7 @@ export const ChatXP: React.FC<{ onUnread: (n: number) => void; toast: (t: string
                 <button type="submit" aria-label="Invia">{I.send}</button>
               </form>
             </>
-          ) : <div className="x-wa-vuoto" style={{ margin: 'auto' }}>Scegli una chat.</div>}
+          ) : <div className="x-wa-vuoto" style={{ margin: 'auto' }}>Scegli una chat dall'elenco.</div>}
         </div>
       </div>
       {notif && <Finestra titolo="Notifiche ordini e chat sul telefono" ic="bell" onClose={() => setNotif(false)} piedi={<Btn pri onClick={() => setNotif(false)}>OK</Btn>}><PushOrdiniCard toast={toast} /></Finestra>}
