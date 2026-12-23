@@ -1,0 +1,72 @@
+/**
+ * Foto prodotto sostituite (sfondo trasparente) che stanno in public/foto-prodotti/<id>.webp.
+ * A sinistra l'id del prodotto, a destra la VECCHIA foto nello Storage: la foto nuova si usa
+ * solo finché nel database c'è ancora quella vecchia. Se la foto viene cambiata dal pannello,
+ * l'indirizzo è diverso e vale quella del pannello.
+ */
+const VECCHIE: Record<string, string> = {
+  '1aa36ff9-051d-4c6c-876f-62fc12df6bbb': 'products/1aa36ff9-051d-4c6c-876f-62fc12df6bbb_vitakraftpopcornperroditori200gr.jpg',
+  'f5bcc3f2-eebf-462a-a8d8-47650300ed95': 'products/f5bcc3f2-eebf-462a-a8d8-47650300ed95_vitakraftchewsossoannodato10cm6pz.jpg',
+  '8d67e4c1-33e4-4fbc-81b2-2d9c975f5b66': 'products/8d67e4c1-33e4-4fbc-81b2-2d9c975f5b66_shebasaucecollection85grtacchinoverdure.jpg',
+  '96651329-c4fd-43b5-ad3d-4651cbb8c617': 'products/96651329-c4fd-43b5-ad3d-4651cbb8c617_shebaclassicspate85grpollo.jpg',
+  '5ba89680-05ed-4e13-b060-c8581bc77ba2': 'products/5ba89680-05ed-4e13-b060-c8581bc77ba2_tontarellipattumieragrace9lttalpa.jpg',
+  '7034607e-c4f4-48f1-911e-fecd47df17ac': 'products/7034607e-c4f4-48f1-911e-fecd47df17ac_shebaclassicspate85grvitello.jpg',
+  'eb65166c-0205-413d-b6fb-28ddf6ca0065': 'products/eb65166c-0205-413d-b6fb-28ddf6ca0065_shebaselezioneinsalsa85grpollo.jpg',
+  '4829f614-e058-47a9-b4a4-91ff6ca82d65': 'products/4829f614-e058-47a9-b4a4-91ff6ca82d65_shebaselezioneinsalsa85grpollotacchino.jpg',
+  'c22e5436-bf42-4efe-8f54-b625226362f2': 'products/c22e5436-bf42-4efe-8f54-b625226362f2_shebaselezioneinsalsa85grmanzotacchino.jpg',
+  '5fbf1136-c58c-449d-8b35-ae0d63500610': 'products/5fbf1136-c58c-449d-8b35-ae0d63500610_shebasaucecollection85grtacchino.jpg',
+  '48655f2b-edc7-40d7-96f1-dd2584a419fe': 'products/48655f2b-edc7-40d7-96f1-dd2584a419fe_shebaclassics85grpateselvaggina.jpg',
+  '8712f20c-61aa-4fab-8b0b-03f72ad0798e': 'products/8712f20c-61aa-4fab-8b0b-03f72ad0798e_shebaclassics85grpateanatrapollo.jpg',
+  'a5567f35-2e69-4e02-b0de-5ca221f60dcc': 'products/a5567f35-2e69-4e02-b0de-5ca221f60dcc_tontarellipattumieragrace9ltsalvia.jpg',
+  'e230079a-100d-45c1-b412-3903838a9288': 'products/e230079a-100d-45c1-b412-3903838a9288_tontarellibacinellabacitappi.jpg',
+  'c6996919-c4a3-48d0-98b7-48254e00f3e4': 'products/c6996919-c4a3-48d0-98b7-48254e00f3e4_tontarellipattumieragrace9ltbianco.jpg',
+  'd78b5167-a3c1-4c36-8ff1-3b639870cf68': 'products/d78b5167-a3c1-4c36-8ff1-3b639870cf68_tontarellipattumieragrace15lttalpa.jpg',
+  'fc54a1f9-f240-499d-9b05-b5a59becef24': 'products/fc54a1f9-f240-499d-9b05-b5a59becef24_tontarellipattumieragrace15ltsalvia.jpg',
+  'bab22f87-ab67-407d-9a7f-e36d291c73a2': 'products/bab22f87-ab67-407d-9a7f-e36d291c73a2_vitakraftdropsperrodi60grfruttidibosco.jpg',
+  '81b80263-2c9d-497a-bfe7-bf0703cf8d7a': 'products/81b80263-2c9d-497a-bfe7-bf0703cf8d7a_simbacrocchettepercane4kgzuppa.jpg',
+  '88d7edd3-cf74-43ab-9256-830cdaded255': 'products/88d7edd3-cf74-43ab-9256-830cdaded255_simbacrocchettepercane4kgpollo.jpg',
+  '746c96f1-ea67-4566-96d6-20d1123924f5': 'products/746c96f1-ea67-4566-96d6-20d1123924f5_vitakraftdropsperrodi60grprezzomolo.jpg',
+  '6c132d3e-ffdb-4c0e-af3d-45bfc74dd03f': 'products/6c132d3e-ffdb-4c0e-af3d-45bfc74dd03f_tesoriregaloboxbagnodocciaedtpersiandream.jpg',
+  'c740749d-2318-42ea-bedd-77e16ac9e218': 'products/c740749d-2318-42ea-bedd-77e16ac9e218_parodontaxcollu500mlgengivefortiprot.jpg',
+  'c456cb52-1606-4437-a70c-211be86ccb91': 'products/c456cb52-1606-4437-a70c-211be86ccb91_tontarellipattumieragrace15ltbianco.jpg',
+  '0c547de3-f34c-4075-8473-eae5a73d1dd9': 'products/0c547de3-f34c-4075-8473-eae5a73d1dd9_parodontaxcollu500mlgengive.jpg',
+  '7f77f3cf-31cf-4238-bdf1-309adda89891': 'products/7f77f3cf-31cf-4238-bdf1-309adda89891_tesoriregaloboxbagnodocciaedtforestritual.jpg',
+  'effe7461-e426-4b59-9978-35384f28f69f': 'products/effe7461-e426-4b59-9978-35384f28f69f_simbacanebocconilattina415grpollotacchino.jpg',
+  '116c1158-4a3a-4e38-b359-cff1e4fc48f1': 'products/116c1158-4a3a-4e38-b359-cff1e4fc48f1_simbagattobuste100grpollofegato.jpg',
+  'c5c5d7f3-1889-4ec8-b6e0-c21297dfc222': 'products/c5c5d7f3-1889-4ec8-b6e0-c21297dfc222_parodontaxcollu500mlextrafresh.jpg',
+  '5c1fac0e-3f2d-4c3a-b564-064060b5408c': 'products/5c1fac0e-3f2d-4c3a-b564-064060b5408c_tesoriregaloboxbagnodocciaedtayurveda.jpg',
+  '9b821646-9cc4-4c99-9e2e-bfd4b5ece527': 'products/9b821646-9cc4-4c99-9e2e-bfd4b5ece527_parodontaxcollu500mlfreshmint.jpg',
+  'f2f7dda8-3e75-4ad3-95b9-f07049daabee': 'products/f2f7dda8-3e75-4ad3-95b9-f07049daabee_gimiargoneronew.jpg',
+  'ee794326-fc09-4dc7-8f51-86a118fd2025': 'products/ee794326-fc09-4dc7-8f51-86a118fd2025_tontarelliboxbellasbianco.jpg',
+  '2507d02e-9a8b-4711-987e-0f5c3caf5382': 'products/2507d02e-9a8b-4711-987e-0f5c3caf5382_vanishrosatrigger725ml.jpg',
+  '090583e5-0167-4d30-9adf-5e233d0846f4': 'products/090583e5-0167-4d30-9adf-5e233d0846f4_specialdogsac15kgregularpollofresco.jpg',
+  'b1998eff-2d1c-4101-8235-185103d44a78': 'products/b1998eff-2d1c-4101-8235-185103d44a78_riobumbumpavimento1ltzagaradisilicia.jpg',
+  '436a195e-774d-410b-a044-caf42a1bea90': 'products/436a195e-774d-410b-a044-caf42a1bea90_simbacrocchettepercane10kgpollo.jpg',
+  '4dd12888-d6a8-4b3a-b247-97ab5788938a': 'products/4dd12888-d6a8-4b3a-b247-97ab5788938a_tesoriregaloboxbagnodocciaedtmuschio.jpg',
+  '90f6e4b8-6771-4530-819e-533ec02776e5': 'products/90f6e4b8-6771-4530-819e-533ec02776e5_specialdogpremium4kgregular.jpg',
+  '9b39c594-a835-4866-84f4-f4b0ff24cad6': 'products/9b39c594-a835-4866-84f4-f4b0ff24cad6_simbacrocchettepercane10kgmanzo.jpg',
+  'fa8bd371-5f55-424f-aa5f-c1b3d422966e': 'products/fa8bd371-5f55-424f-aa5f-c1b3d422966e_specialdogpremium4kgdelicatelight.jpg',
+  '90dc6a54-45c8-4f1e-85c3-29e81c19c5a3': 'products/90dc6a54-45c8-4f1e-85c3-29e81c19c5a3_specialdogpremium4kgtonnoriso.jpg',
+  'a34a820e-7d21-424f-a7e8-116aa09b4ea9': 'products/a34a820e-7d21-424f-a7e8-116aa09b4ea9_specialdogpremium4kgpuppyjunior.jpg',
+  '35014952-ae9f-41c5-a79f-9d2c9757ff43': 'products/35014952-ae9f-41c5-a79f-9d2c9757ff43_glissbalsamo200mlolinutritive.jpg',
+  '87ad743a-7e75-4c19-88ce-4d78b8b8131c': 'products/87ad743a-7e75-4c19-88ce-4d78b8b8131c_glissbalsamo200mlsetaluminosa.jpg',
+  '4ed17276-b0e9-4adf-8061-c37fcee0d265': 'products/4ed17276-b0e9-4adf-8061-c37fcee0d265_vanishsmacchiatoregelpretrattante200ml.jpg',
+  '8bc9f8c3-c0b4-48a5-8227-4d4c1c07afb2': 'products/8bc9f8c3-c0b4-48a5-8227-4d4c1c07afb2_glissshampoo250mlolionutriente.jpg',
+  '78cb2043-006f-46df-8ae7-bd7e95820052': 'products/78cb2043-006f-46df-8ae7-bd7e95820052_simbagattocroccantini2kgpollo.jpg',
+  'b46717c8-ad07-4d3b-8da2-062275338b7d': 'products/b46717c8-ad07-4d3b-8da2-062275338b7d_glissbalsamo200mlultimaterepair.jpg',
+  '30843f8a-1283-415e-966f-c50f074cb391': 'products/30843f8a-1283-415e-966f-c50f074cb391_simbacrocchettepergatto20kgmanzo.jpg',
+  '9d3a2b05-a6fa-404d-95bf-fd81a195c15b': 'products/9d3a2b05-a6fa-404d-95bf-fd81a195c15b_glissbalsamo200mlcolourperfector.jpg',
+  '9005ed6b-3e14-4f5c-9b86-3be6bbbc61fd': 'products/9005ed6b-3e14-4f5c-9b86-3be6bbbc61fd_simbacrocchettepergatto20kgpollo.jpg',
+  'dec1f66d-d171-4fa0-ac21-69fa313bfed7': 'products/dec1f66d-d171-4fa0-ac21-69fa313bfed7_niveastruccanteocchi125mldoppiaazione.jpg',
+  '0c9f042e-d823-4173-9429-7adef8ec3f31': 'products/0c9f042e-d823-4173-9429-7adef8ec3f31_glissshampoo250mlriparazionesupreme.jpg',
+  '4a377367-7025-4586-ba97-c6d1c1aa43d7': 'products/4a377367-7025-4586-ba97-c6d1c1aa43d7_simbacrocchettepercane20kgpollo.jpg',
+  '8b7829cc-f628-469c-bcbe-ec0eab1370c2': 'migrated/8b7829cc-f628-469c-bcbe-ec0eab1370c2.jpg',
+  '8bbb25f7-d886-430d-ba28-258d98f110f3': 'imported/8bbb25f7-d886-430d-ba28-258d98f110f3-1797881818148.webp',
+  '9e45fd09-d65d-441e-83c0-fc7568e405c4': 'imported/9e45fd09-d65d-441e-83c0-fc7568e405c4-1797888858770.webp',
+};
+
+export function fotoProdotto(id: string, url: string): string {
+  const v = VECCHIE[id];
+  if (!v || !url.endsWith('/aurora-images/' + v)) return url;
+  return `${typeof window !== 'undefined' ? window.location.origin : ''}/foto-prodotti/${id}.webp`;
+}

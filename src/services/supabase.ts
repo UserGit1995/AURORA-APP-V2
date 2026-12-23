@@ -1,3 +1,4 @@
+import { fotoProdotto } from '../data/fotoNuove';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Product, Order, Category, SystemSettings, Subcategory } from '../types';
 import { CATEGORIES as LOCAL_CATEGORIES } from '../data/catalog';
@@ -84,7 +85,7 @@ function rowToProduct(row: any, categoryName?: string): Product {
     category: categoryName || '',
     categoryId: row.category_id || '',
     subcategoryId: row.subcategory_id || null,
-    image: row.image_url || '',
+    image: fotoProdotto(row.id, row.image_url || ''),
     price: Number(row.price),
     unit: extra.unit || 'pz',
     packageQty: extra.packageQty || '1',
