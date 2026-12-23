@@ -32,6 +32,7 @@ import { useAdmin } from '../context/AdminContext';
 import { SkinPanel } from '../skin/SkinPanel';
 import { ProductEditModal } from './ProductEditModal';
 import { OrderEditModal } from './OrderEditModal';
+import { ripristinaBarraTelefono } from '../utils/barraTelefono';
 import { ProductImageUploader } from './ProductImageUploader';
 import { SubcategoryManager } from './SubcategoryManager';
 import { ImageImportTool } from './ImageImportTool';
@@ -160,6 +161,12 @@ export const AdminControlPanel: React.FC<AdminControlPanelProps> = ({ isOpen, on
   React.useEffect(() => {
     setSettingsForm(systemSettings);
   }, [systemSettings]);
+
+  // Uscendo, la barra in alto del telefono torna del colore del sito
+  React.useLayoutEffect(() => {
+    if (!isOpen) return;
+    return ripristinaBarraTelefono;
+  }, [isOpen]);
 
   // Pagina a schermo intero: blocca lo scorrimento della home sotto
   React.useEffect(() => {
