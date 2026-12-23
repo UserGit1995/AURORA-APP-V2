@@ -11,7 +11,7 @@
 .cs-ic:hover{border-color:#8c8c8c;background:linear-gradient(180deg,#f4f4f4,#dcdcdc)}
 .cs-ic:active{background:#bdbdbd;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
 .cs-tool{position:relative}
-.cs-tip{display:none;position:absolute;left:46px;top:50%;transform:translateY(-50%);z-index:9;width:210px;white-space:normal;line-height:1.35;background:#ffffe1;color:#000;border:1px solid #767676;padding:4px 6px;font-size:11px;font-weight:normal;box-shadow:2px 2px 3px rgba(0,0,0,.3);text-align:left}
+.cs-tip{display:none;position:absolute;left:46px;top:50%;transform:translateY(-50%);z-index:9;width:210px;white-space:normal;line-height:1.35;background:#fffbe6;color:#000;border:1px solid #767676;padding:4px 6px;font-size:11px;font-weight:normal;box-shadow:2px 2px 3px rgba(0,0,0,.3);text-align:left}
 @media (hover:hover){.cs-tool:hover .cs-tip{display:block}}
 .cs .chk{background-color:#ffffff;background-image:linear-gradient(45deg,#cccccc 25%,transparent 25%,transparent 75%,#cccccc 75%),linear-gradient(45deg,#cccccc 25%,transparent 25%,transparent 75%,#cccccc 75%);background-size:16px 16px;background-position:0 0,8px 8px}
 .cs-range{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;margin:0}
@@ -69,54 +69,54 @@
 .cs .cs-grab:active span{background:#5f5f5f}
 
 /* ===== grafica Windows XP (solo aspetto: le funzioni restano le stesse) ===== */
-.cs-xp .cs-btn{border:1px solid #003c74;border-radius:3px;background:linear-gradient(#ffffff,#ecebe6 86%,#d6d0c5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);color:#000}
-.cs-xp .cs-btn:hover{border-color:#003c74;background:linear-gradient(#ffffff,#ecebe6 86%,#d6d0c5);box-shadow:inset 0 0 0 2px #fac35b}
+.cs-xp .cs-btn{border:1px solid #003c74;border-radius:3px;background:linear-gradient(#f2f2f2,#ebebeb 49%,#dddddd 50%,#cfcfcf);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);color:#000}
+.cs-xp .cs-btn:hover{border-color:#003c74;background:linear-gradient(#f2f2f2,#ebebeb 49%,#dddddd 50%,#cfcfcf);box-shadow:inset 0 0 0 1px #fff,0 0 4px #7cc8ef}
 .cs-xp .cs-btn:active,.cs-xp .cs-btn.on{border-color:#003c74;background:linear-gradient(#e5e4de,#f2f1ec);box-shadow:inset 1px 1px 2px rgba(0,0,0,.2)}
 .cs-xp .cs-tbb{border:1px solid transparent;border-radius:3px;background:none;color:#000}
 .cs-xp .cs-tbb:hover{border-color:#ffffff #9c9a8c #9c9a8c #ffffff;background:linear-gradient(#ffffff,#f1efe6)}
 .cs-xp .cs-tbb:active{border-color:#9c9a8c #ffffff #ffffff #9c9a8c;background:#e3e0d3}
-.cs-xp .cs-sep{display:block;width:1px;height:28px;margin:0 4px;background:#aca899;box-shadow:1px 0 0 #fff;flex:none}
+.cs-xp .cs-sep{display:block;width:1px;height:28px;margin:0 4px;background:#b8c4d0;box-shadow:1px 0 0 #fff;flex:none}
 .cs-xp .cs-ic{border:1px solid transparent;border-radius:3px}
 .cs-xp .cs-ic:hover{border-color:#ffffff #9c9a8c #9c9a8c #ffffff;background:linear-gradient(#ffffff,#f1efe6)}
 .cs-xp .cs-ic:active{border-color:#9c9a8c #ffffff #ffffff #9c9a8c;background:#e3e0d3;box-shadow:none}
 .cs-xp .cs-tool:hover{border-color:#ffffff #9c9a8c #9c9a8c #ffffff!important;background:linear-gradient(#ffffff,#f1efe6)!important}
 .cs-xp .cs-tip{border:1px solid #000;box-shadow:2px 2px 2px rgba(0,0,0,.25)}
-.cs-xp .cs-fx{color:#0a246a}
+.cs-xp .cs-fx{color:#003399}
 .cs-xp .cs-mb{height:20px;border:0;border-radius:0;padding:0 8px}
-.cs-xp .cs-mb:hover,.cs-xp .cs-mb.on{background:#316ac5;color:#fff!important;border:0}
+.cs-xp .cs-mb:hover,.cs-xp .cs-mb.on{background:#3399ff;color:#fff!important;border:0}
 .cs-xp .cs-menu{background:#ffffff;border:1px solid #808080;box-shadow:2px 2px 3px rgba(0,0,0,.35)}
 .cs-xp .cs-mi{height:22px;padding:0 18px 0 26px}
-.cs-xp .cs-mi:hover{background:#316ac5}
-.cs-xp .cs-mh{height:18px;background:none;border:0;color:#0a246a;padding:0 10px;margin:4px 0 2px}
-.cs-xp .cs-ms{background:#aca899;margin:3px 2px}
-.cs-xp .cs-in,.cs-xp .cs-num{border:1px solid #7f9db9;box-shadow:none;height:21px}
-.cs-xp .cs-sel-in{appearance:none;-webkit-appearance:none;height:21px;border:1px solid #7f9db9;border-radius:0;padding:0 22px 0 4px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='19'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23c6d9fc'/%3E%3Cstop offset='1' stop-color='%23a6c1f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='.5' y='.5' width='16' height='18' rx='2' fill='url(%23a)' stroke='%23b4c8f6'/%3E%3Cpath d='M5 8l3.5 3.5L12 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 1px center}
-.cs-xp .cs-cb{border:1px solid #1c5180;background:linear-gradient(135deg,#dcdcd7,#ffffff)}
+.cs-xp .cs-mi:hover{background:#3399ff}
+.cs-xp .cs-mh{height:18px;background:none;border:0;color:#003399;padding:0 10px;margin:4px 0 2px}
+.cs-xp .cs-ms{background:#b8c4d0;margin:3px 2px}
+.cs-xp .cs-in,.cs-xp .cs-num{border:1px solid #a8b3bf;box-shadow:none;height:21px}
+.cs-xp .cs-sel-in{appearance:none;-webkit-appearance:none;height:21px;border:1px solid #a8b3bf;border-radius:0;padding:0 22px 0 4px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='19'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23c6d9fc'/%3E%3Cstop offset='1' stop-color='%23a6c1f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='.5' y='.5' width='16' height='18' rx='2' fill='url(%23a)' stroke='%23b4c8f6'/%3E%3Cpath d='M5 8l3.5 3.5L12 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 1px center}
+.cs-xp .cs-cb{border:1px solid #1c5180;background:linear-gradient(135deg,#eef1f4,#ffffff)}
 .cs-xp .cs-cb svg path{stroke:#21a121}
 .cs-xp .cs-range::-webkit-slider-runnable-track{height:4px;border:1px solid;border-color:#9d9c99 #fff #fff #9d9c99;background:#ecebe5}
 .cs-xp .cs-range::-webkit-slider-thumb{width:11px;height:20px;margin-top:-9px;clip-path:none;border:1px solid #6f6f6f;border-radius:2px 2px 6px 6px;background:linear-gradient(#ffffff,#e5e4dc 60%,#21a121 60%,#3ec63e)}
 .cs-xp .cs-range::-moz-range-track{height:4px;border:1px solid #9d9c99;background:#ecebe5}
 .cs-xp .cs-range::-moz-range-thumb{width:10px;height:19px;clip-path:none;border:1px solid #6f6f6f;border-radius:2px 2px 6px 6px;transform:none;background:linear-gradient(#ffffff,#e5e4dc 60%,#21a121 60%,#3ec63e)}
-.cs-xp .cs-tab{height:22px;padding:0 12px;border:1px solid #919b9c;border-bottom:0;border-radius:3px 3px 0 0;background:linear-gradient(#ffffff,#ecebe6);color:#000;margin-right:-1px;position:relative;top:1px;white-space:nowrap;flex:none}
-.cs-xp .cs-tab:not(.on):hover{border-top:2px solid #f9b119;background:linear-gradient(#ffffff,#ecebe6)}
-.cs-xp .cs-tab.on{height:24px;background:#fcfcfe;border-color:#919b9c;border-top:2px solid #f9b119;z-index:1}
-.cs-xp .cs-sel{background:#316ac5!important;border-color:#316ac5!important}
+.cs-xp .cs-tab{height:22px;padding:0 12px;border:1px solid #8c9aa8;border-bottom:0;border-radius:3px 3px 0 0;background:linear-gradient(#f2f2f2,#ebebeb 49%,#dddddd 50%,#cfcfcf);color:#000;margin-right:-1px;position:relative;top:1px;white-space:nowrap;flex:none}
+.cs-xp .cs-tab:not(.on):hover{border-top:2px solid #3c7fb1;background:linear-gradient(#f2f2f2,#ebebeb 49%,#dddddd 50%,#cfcfcf)}
+.cs-xp .cs-tab.on{height:24px;background:#fcfcfe;border-color:#8c9aa8;border-top:2px solid #3c7fb1;z-index:1}
+.cs-xp .cs-sel{background:#3399ff!important;border-color:#3399ff!important}
 .cs-xp .cs-lay{border-bottom:1px solid #eeeeee}
-.cs-xp .cs-lay.on,.cs-xp .cs-sty.on{background:#316ac5}
+.cs-xp .cs-lay.on,.cs-xp .cs-sty.on{background:#3399ff}
 .cs-xp .cs-eye{border:0;background:transparent;color:inherit}
-.cs-xp .cs-win{background:#ece9d8;border:1px solid;border-color:#ffffff #716f64 #716f64 #ffffff;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.cs-xp .cs-wtit{height:28px;background:linear-gradient(#fdfdfb,#ece9d8);border-bottom:1px solid #aca899;color:#0a246a;font-size:12px}
-.cs-xp .cs-grp{border:1px solid #d0d0bf;border-radius:4px}
-.cs-xp .cs-grp>b{background:#ece9d8;color:#0046d5}
-.cs-xp .cs-gb{margin:0;min-height:100%;box-sizing:border-box;border:1px solid #d0d0bf;border-radius:4px;padding:4px 9px 6px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.cs-xp .cs-gb>legend{color:#0046d5;padding:0 3px}
+.cs-xp .cs-win{background:#f0f0f0;border:1px solid;border-color:#ffffff #8a97a5 #8a97a5 #ffffff;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.cs-xp .cs-wtit{height:28px;background:linear-gradient(#fdfdfb,#f0f0f0);border-bottom:1px solid #b8c4d0;color:#003399;font-size:12px}
+.cs-xp .cs-grp{border:1px solid #d5dfe5;border-radius:4px}
+.cs-xp .cs-grp>b{background:#f0f0f0;color:#003399}
+.cs-xp .cs-gb{margin:0;min-height:100%;box-sizing:border-box;border:1px solid #d5dfe5;border-radius:4px;padding:4px 9px 6px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cs-xp .cs-gb>legend{color:#003399;padding:0 3px}
 .cs-xp .cs-pbar{height:16px;border:1px solid #686868;border-radius:3px;background:#fff;padding:1px;overflow:hidden}
 .cs-xp .cs-pbar>div{background:repeating-linear-gradient(90deg,#2fb52f 0,#8ae58a 3px,#2fb52f 7px,transparent 7px,transparent 9px)!important}
-.cs.cs-xp .cs-grab{height:14px;background:#ece9d8;border-top:1px solid #ffffff;border-bottom:1px solid #aca899}
-.cs.cs-xp .cs-grab span{width:30px;height:3px;border-radius:0;background:none;border-top:1px solid #ffffff;border-bottom:1px solid #aca899;box-shadow:0 -1px 0 #aca899}
+.cs.cs-xp .cs-grab{height:14px;background:#f0f0f0;border-top:1px solid #ffffff;border-bottom:1px solid #b8c4d0}
+.cs.cs-xp .cs-grab span{width:30px;height:3px;border-radius:0;background:none;border-top:1px solid #ffffff;border-bottom:1px solid #b8c4d0;box-shadow:0 -1px 0 #b8c4d0}
 .cs.cs-xp .cs-grab:hover{background:#dfe8f8}
-.cs-xp .cs-stb{height:22px;flex:none;display:flex;gap:2px;padding:2px 2px 2px 3px;background:#ece9d8;border-top:1px solid #ffffff;box-shadow:0 -1px 0 #aca899}
-.cs-xp .cs-stb>span{display:flex;align-items:center;padding:0 7px;border:1px solid;border-color:#aca899 #ffffff #ffffff #aca899;white-space:nowrap;overflow:hidden}
+.cs-xp .cs-stb{height:22px;flex:none;display:flex;gap:2px;padding:2px 2px 2px 3px;background:#f0f0f0;border-top:1px solid #ffffff;box-shadow:0 -1px 0 #b8c4d0}
+.cs-xp .cs-stb>span{display:flex;align-items:center;padding:0 7px;border:1px solid;border-color:#b8c4d0 #ffffff #ffffff #b8c4d0;white-space:nowrap;overflow:hidden}
 .cs-xp .cs-scr{scrollbar-color:#c2d3fc #fdfdfa}
 .cs-xp .cs-scr::-webkit-scrollbar{width:17px;height:17px;background:linear-gradient(90deg,#eeede5,#fdfdfa)}
 .cs-xp .cs-scr::-webkit-scrollbar-thumb{border:1px solid #ffffff;border-radius:3px;background:linear-gradient(90deg,#c9d8fc,#b7cbf9 50%,#a6bdf2);box-shadow:inset 0 0 0 1px #96abe0}

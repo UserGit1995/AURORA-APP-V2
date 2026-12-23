@@ -43,9 +43,9 @@ export const OrdiniXP: React.FC<{ go: (t: string) => void; onFull: (o: Order) =>
   useEffect(() => { setTrack(o ? [o.courier, o.trackingNumber].filter((x) => x && x !== 'RITIRO-SEDE').join(' · ') : ''); }, [o?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cols: Col<Order>[] = [
-    { t: 'N.', w: 110, v: (x) => x.id, h: (x) => <b>{x.id}</b> },
+    { t: 'N.', w: typeof window !== 'undefined' && window.innerWidth <= 860 ? undefined : 110, v: (x) => x.id, h: (x) => <><b>{x.id}</b><span className="x-tel x-muted">{clienteDi(x)}</span></> },
     { t: 'Data', hm: true, w: 120, v: (x) => parseData(x.date)?.getTime() || 0, h: (x) => dataBreve(x.date) },
-    { t: 'Cliente', v: (x) => clienteDi(x).toLowerCase(), h: (x) => clienteDi(x) },
+    { t: 'Cliente', hm: true, v: (x) => clienteDi(x).toLowerCase(), h: (x) => clienteDi(x) },
     { t: 'Zona', hm: true, v: (x) => zonaDi(x), h: (x) => <span className="x-muted">{zonaDi(x)}</span> },
     { t: 'Articoli', r: true, hm: true, w: 70, v: (x) => x.items.length, h: (x) => x.items.length },
     { t: 'Totale', r: true, w: 100, v: (x) => x.total, h: (x) => eur(x.total) },

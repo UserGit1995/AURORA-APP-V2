@@ -237,8 +237,8 @@ export const DdtView: React.FC<{ toast: (t: string) => void; onFattura: (d: Ddt)
       <div className="x-lvbar"><input type="search" className="x-in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per numero o cliente" /></div>
       <Lista<Ddt> rows={list} k={(d) => d.id} per={30} onSel={(d) => setEdit(d)} onOpen={(d) => setEdit(d)} vuoto={!ready ? 'Caricamento…' : 'Ancora nessun DDT.'} cols={[
         { t: '', th: true, w: 46, h: () => <Ico n="pdf" s={30} /> },
-        { t: 'Numero', w: 110, v: (d) => d.anno * 100000 + d.numero, h: (d) => <b>DDT {String(d.numero).padStart(4, '0')}</b> },
-        { t: 'Data', w: 100, v: (d) => d.data, h: (d) => dataIt(d.data) },
+        { t: 'Numero', w: 110, v: (d) => d.anno * 100000 + d.numero, h: (d) => <><b>DDT {String(d.numero).padStart(4, '0')}</b><span className="x-tel x-muted">{dataIt(d.data)}</span></> },
+        { t: 'Data', hm: true, w: 100, v: (d) => d.data, h: (d) => dataIt(d.data) },
         { t: 'Destinatario', v: (d) => nomeCliente(d.cliente).toLowerCase(), h: (d) => nomeCliente(d.cliente) || <span className="x-muted">Senza cliente</span> },
         { t: 'Colli', r: true, hm: true, w: 60, h: (d) => d.colli || d.righe.length },
         { t: 'Stato', hm: true, w: 120, h: (d) => (d.fatturaId ? <Stato c="g">Fatturato</Stato> : <Stato c="b">Da fatturare</Stato>) },
@@ -491,8 +491,8 @@ export const FattureView: React.FC<{ toast: (t: string) => void; daDdt: Ddt | nu
       <div className="x-lvbar"><input type="search" className="x-in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per numero o cliente" /></div>
       <Lista<Fattura> rows={list} k={(f) => f.id} per={30} onSel={(f) => setEdit(f)} onOpen={(f) => setEdit(f)} vuoto={!ready ? 'Caricamento…' : 'Ancora nessuna fattura.'} cols={[
         { t: '', th: true, w: 46, h: () => <Ico n="doc" s={30} /> },
-        { t: 'Numero', w: 100, v: (f) => f.anno * 100000 + f.numero, h: (f) => <b>{f.tipoDoc === 'TD04' ? 'NC' : 'FT'} {String(f.numero).padStart(4, '0')}</b> },
-        { t: 'Data', w: 100, v: (f) => f.data, h: (f) => dataIt(f.data) },
+        { t: 'Numero', w: 100, v: (f) => f.anno * 100000 + f.numero, h: (f) => <><b>{f.tipoDoc === 'TD04' ? 'NC' : 'FT'} {String(f.numero).padStart(4, '0')}</b><span className="x-tel x-muted">{dataIt(f.data)}</span></> },
+        { t: 'Data', hm: true, w: 100, v: (f) => f.data, h: (f) => dataIt(f.data) },
         { t: 'Cliente', v: (f) => nomeCliente(f.cliente).toLowerCase(), h: (f) => nomeCliente(f.cliente) || <span className="x-muted">Senza cliente</span> },
         { t: 'Importo', r: true, w: 110, v: (f) => totaliFattura(f.righe).totale, h: (f) => eur(totaliFattura(f.righe).totale) },
         { t: 'SDI', hm: true, w: 120, h: (f) => (f.stato === 'emessa' ? <Stato c="g">Emessa</Stato> : <Stato c="y">Bozza</Stato>) },

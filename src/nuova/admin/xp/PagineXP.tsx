@@ -127,10 +127,10 @@ const statoOfferta = (o: NonNullable<Product['flashOffer']>, on: boolean): ['g' 
 };
 const dt = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 export const OfferteXP: React.FC<T> = ({ toast }) => {
-  const { productsList, flashOffersEnabled, setFlashOffersEnabled } = useAdmin();
+  const { baseProductsList, flashOffersEnabled, setFlashOffersEnabled } = useAdmin();
   const apri = useStrumenti();
   const [f, setF] = useState('tutte');
-  const off = useMemo(() => productsList.filter((p) => p.flashOffer).sort((a, b) => new Date(b.flashOffer!.startAt).getTime() - new Date(a.flashOffer!.startAt).getTime()), [productsList]);
+  const off = useMemo(() => baseProductsList.filter((p) => p.flashOffer).sort((a, b) => new Date(b.flashOffer!.startAt).getTime() - new Date(a.flashOffer!.startAt).getTime()), [baseProductsList]);
   const righe = off.filter((p) => f === 'tutte' || statoOfferta(p.flashOffer!, flashOffersEnabled)[1] === f);
   return (
     <>
@@ -145,8 +145,8 @@ export const OfferteXP: React.FC<T> = ({ toast }) => {
         <Lista<Product> rows={righe} k={(p) => p.id} onOpen={() => apri('Offerte a tempo')} vuoto="Nessuna offerta: premi «Nuova offerta»." cols={[
           { t: '', th: true, w: 46, h: (p) => (hasProductImage(p) ? <img src={p.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Ico n="package" s={30} />) },
           { t: 'Prodotto', v: (p) => p.name.toLowerCase(), h: (p) => p.name },
-          { t: 'Prezzo', r: true, w: 90, h: (p) => <s className="x-muted">{eur(p.price)}</s> },
-          { t: 'In offerta', r: true, w: 90, h: (p) => <b>{eur(p.flashOffer!.price)}</b> },
+          { t: 'Prezzo', r: true, hm: true, w: 90, h: (p) => <s className="x-muted">{eur(p.price)}</s> },
+          { t: 'In offerta', r: true, w: 90, h: (p) => <><b>{eur(p.flashOffer!.price)}</b><span className="x-tel x-muted"><s>{eur(p.price)}</s></span></> },
           { t: 'Dal', hm: true, w: 120, v: (p) => p.flashOffer!.startAt, h: (p) => dt(p.flashOffer!.startAt) },
           { t: 'Al', hm: true, w: 120, v: (p) => p.flashOffer!.endAt, h: (p) => dt(p.flashOffer!.endAt) },
           { t: 'Stato', w: 120, h: (p) => { const [c, t] = statoOfferta(p.flashOffer!, flashOffersEnabled); return <Stato c={c}>{t}</Stato>; } },
@@ -273,14 +273,14 @@ export const RichiesteXP: React.FC<T & { onNuove?: (n: number) => void }> = ({ t
       <Schede items={['tutte', 'new', 'processing', 'delivered', 'cancelled'].map((k) => ({ k, t: `${k === 'tutte' ? 'Tutte' : STATUS_LABELS[k]} (${k === 'tutte' ? (l || []).length : (l || []).filter((r) => r.status === k).length})` }))} value={f} onPick={setF}>
         <Lista<CustomizationRequestRow> rows={righe} k={(r) => r.id} onOpen={() => apri('Richieste di personalizzazione (dettagli e logo)')} vuoto={!l ? 'Caricamento…' : 'Nessuna richiesta di personalizzazione.'} cols={[
           { t: '', th: true, w: 46, h: (r) => (r.logo_url ? <img src={r.logo_url} alt="" loading="lazy" /> : <Ico n="palette" s={30} />) },
-          { t: 'Cliente', h: (r) => <><b>{r.customer_company || r.customer_name}</b><br /><span className="x-muted">{new Date(r.created_at).toLocaleDateString('it-IT')}</span></> },
+          { t: 'Cliente', h: (r) => <><b>{r.customer_company || r.customer_name}</b><br /><span className="x-muted">{new Date(r.created_at).toLocaleDateString('it-IT')}</span><span className="x-tel x-muted">{nf(r.quantity)} pz</span></> },
           { t: 'Richiesta', hm: true, h: (r) => <>{PRODUCT_TYPE_LABELS[r.product_type] || r.product_type} · stampa {r.print_colors === 1 ? '1 colore' : `${r.print_colors} colori`}{r.notes ? <><br /><span className="x-muted">{r.notes}</span></> : null}</> },
-          { t: 'Quantità', r: true, w: 90, h: (r) => `${nf(r.quantity)} pz` },
-          { t: 'Stato', w: 150, h: (r) => (
+          { t: 'Quantità', r: true, hm: true, w: 90, h: (r) => `${nf(r.quantity)} pz` },
+          { t: 'Stato', w: 122, h: (r) => (
             <select value={r.status} onChange={(e) => cambia(r, e.target.value as CustomizationStatus)} onClick={(e) => e.stopPropagation()} aria-label="Stato della richiesta">
               {Object.keys(ST_RIC).map((k) => <option key={k} value={k}>{STATUS_LABELS[k]}</option>)}
             </select>) },
-          { t: '', w: 120, h: (r) => { const w = waLink(r.customer_phone); return w ? <a className="x-btn x-wa" href={w} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><img src="/nuova/pannello/social/whatsapp.png" alt="" />Rispondi</a> : <a className="x-btn" href={`mailto:${r.customer_email}`}>Email</a>; } },
+          { t: '', w: 108, h: (r) => { const w = waLink(r.customer_phone); return w ? <a className="x-btn x-wa" href={w} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><img src="/nuova/pannello/social/whatsapp.png" alt="" />Rispondi</a> : <a className="x-btn" href={`mailto:${r.customer_email}`}>Email</a>; } },
         ]} />
       </Schede>
     </>
